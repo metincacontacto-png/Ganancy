@@ -7,9 +7,9 @@ import { useEffect } from 'react';
  * @param {string} params.title - El título específico de la pestaña/página actual.
  * @param {string} params.description - La descripción SEO específica para la vista.
  */
-export function useSEO({ title, description }) {
+export function useSEO({ title, description } = {}) {
   useEffect(() => {
-    document.title = title ? `${title} | GANANCY` : 'GANANCY - Planificación Contable y CFO Inteligente';
+    document.title = title ? `${title} | Ganancy` : 'Control financiero para PYMEs en Chile | Ganancy';
     
     let metaDesc = document.querySelector('meta[name="description"]');
     if (!metaDesc) {
@@ -17,7 +17,7 @@ export function useSEO({ title, description }) {
       metaDesc.setAttribute('name', 'description');
       document.head.appendChild(metaDesc);
     }
-    metaDesc.setAttribute('content', description || 'Planificación contable avanzada, automatización de flujos de caja y CFO inteligente para optimizar tus finanzas.');
+    metaDesc.setAttribute('content', description || 'Dashboard y control financiero para PYMEs y profesionales en Chile. Registra ingresos, proyecta tu flujo de caja y separa tus cuentas con asistencia de IA.');
   }, [title, description]);
 }
 

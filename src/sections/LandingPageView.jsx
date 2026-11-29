@@ -382,7 +382,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             </div>
             <div className="gy-device-media">
               <img
-                src={hero.imageUrl || "/ganancy_concept.png"}
+                src={hero.imageUrl || "/ganancy_og.jpg"}
                 alt="Panel Financiero Ganancy"
                 loading="eager"
                 style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '560px', objectFit: 'cover', objectPosition: 'top' }}

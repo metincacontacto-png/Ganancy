@@ -6,7 +6,7 @@ export const LANDING_PAGE_DEFAULTS = {
     desc: "Ganancy es la plataforma financiera que te permite registrar y ordenar tu dinero — personal y de tu negocio — en un solo lugar, con un asesor de IA que te ayuda a tomar mejores decisiones.",
     ctaPrimary: "Comenzar Gratis",
     ctaSecondary: "Ver Planes",
-    imageUrl: "/ganancy_concept.png"
+    imageUrl: "/ganancy_og.jpg"
   },
   featuresHeader: {
     title: "Todo lo que necesitas para tomar mejores decisiones",
