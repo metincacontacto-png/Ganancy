@@ -1,9 +1,9 @@
 // Default Template Data for GANANCY Landing Page
 export const LANDING_PAGE_DEFAULTS = {
   hero: {
-    badge: "Dashboard Financiero · Negocio + Personal",
-    title: "Tu dinero, finalmente bajo control con Ganancy",
-    desc: "Ganancy es la plataforma que te permite ver, entender y decidir sobre tus finanzas — personales y de tu negocio — en un solo lugar, sin hojas de cálculo ni desorden.",
+    badge: "Plataforma Financiera · Negocio + Personal",
+    title: "Registra y ordena tu dinero con un asesor de IA",
+    desc: "Ganancy es la plataforma financiera que te permite registrar y ordenar tu dinero — personal y de tu negocio — en un solo lugar, con un asesor de IA que te ayuda a tomar mejores decisiones.",
     ctaPrimary: "Probar Demo Gratis",
     ctaSecondary: "Ver Planes",
     imageUrl: "/ganancy_concept.png"
@@ -15,32 +15,32 @@ export const LANDING_PAGE_DEFAULTS = {
   features: [
     {
       id: "feat_1",
-      title: "Dashboard en tiempo real",
-      desc: "Ve tus activos, pasivos, ingresos y egresos actualizados en un solo panel.",
+      title: "Panel en tiempo real",
+      desc: "Ve tus activos, pasivos, ingresos y egresos actualizados en un solo lugar.",
       iconName: "LayoutDashboard"
     },
     {
       id: "feat_2",
-      title: "Escáner IA de boletas",
-      desc: "Sube una foto de tu boleta o factura y la IA la registra automáticamente.",
+      title: "Escáner IA de boletas y facturas",
+      desc: "Sube una foto de tu comprobante y la IA lo registra automáticamente.",
       iconName: "ScanLine"
     },
     {
       id: "feat_3",
       title: "Flujo mensual y proyecciones",
-      desc: "Anticipa cuánto tendrás disponible el próximo mes antes de gastar.",
+      desc: "Anticipa cuánto dinero tendrás disponible antes de gastar.",
       iconName: "TrendingUp"
     },
     {
       id: "feat_4",
-      title: "Importa tus Excel y PDF",
-      desc: "Sube tus estados financieros o cartola bancaria y Ganancy los procesa.",
+      title: "Importación de cartolas y planillas",
+      desc: "Sube tus estados de cuenta o archivos Excel y Ganancy los procesa.",
       iconName: "FileSpreadsheet"
     },
     {
       id: "feat_5",
       title: "Control de deudas",
-      desc: "Registra cuotas, tasas e instituciones. Sabe exactamente cuánto debes y a quién.",
+      desc: "Registra cuotas, tasas e instituciones. Sabe con exactitud cuánto debes y a quién.",
       iconName: "CreditCard"
     },
     {
@@ -62,13 +62,13 @@ export const LANDING_PAGE_DEFAULTS = {
       period: "mes",
       iconName: "User",
       color: "#0071e3",
-      desc: "Controla tus gastos, ingresos y deudas personales con IA. Ideal si todavía no necesitas separar tu negocio.",
+      desc: "Registra tus gastos, ingresos y deudas personales con el apoyo de un asesor de IA.",
       features: [
-        "Dashboard financiero personal en tiempo real",
+        "Asesor de IA para ordenar tus finanzas personales",
+        "Panel financiero personal en tiempo real",
         "Escáner IA de boletas y facturas",
         "Flujo mensual y proyecciones de gasto",
-        "Control de deudas y tarjetas",
-        "Asesor IA básico de finanzas personales"
+        "Control de deudas y tarjetas de crédito"
       ]
     },
     {
@@ -78,14 +78,14 @@ export const LANDING_PAGE_DEFAULTS = {
       period: "mes",
       iconName: "Briefcase",
       color: "#0a84ff",
-      desc: "La solución total para separar de verdad tu vida de tu negocio. Controla tu caja, IA y auditoría en vivo.",
+      desc: "La solución total para separar de verdad tu vida de tu negocio. Organiza tu caja, clasifica tus gastos y consulta a tu asesor de IA.",
       features: [
-        "Separación Contable 1-Click (Vistas Negocio/Personal)",
-        "Vista Consolidada Unificada en Tiempo Real",
-        "Escáner Inteligente OCR de boletas y facturas",
+        "Asesor de IA financiero y contable para tu negocio",
+        "Separación contable en 1 clic (Vistas Negocio / Personal)",
+        "Panel consolidado unificado en tiempo real",
+        "Escáner inteligente de boletas y facturas",
         "Visor y almacenamiento digital de respaldos",
-        "Gestor de Activos y Categorías con drag-and-drop",
-        "Asesor Contable y CFO Inteligente IA de Élite completo",
+        "Gestión visual de activos y categorías",
         "Simulador de punto de equilibrio y márgenes"
       ],
       popular: true,
@@ -100,9 +100,9 @@ export const LANDING_PAGE_DEFAULTS = {
       color: "#ff9500",
       desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
       features: [
-        "Todo lo del Plan Único",
-        "Hasta 4 perfiles familiares independientes",
-        "Switcher rápido de perfiles en la cabecera",
+        "Todo lo del Plan Completo",
+        "Hasta 4 perfiles independientes",
+        "Selector rápido de perfiles",
         "Vista consolidada familiar en tiempo real",
         "Privacidad y separación de cuentas entre miembros"
       ],

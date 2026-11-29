@@ -44,7 +44,7 @@ const PLAN_FEATURE_ICON_RULES = [
   [/visor tributario/i, 'Package'],
   [/gestor de activos/i, 'Wrench'],
   [/perfiles familiares/i, 'Users'],
-  [/switcher/i, 'RefreshCw'],
+  [/switcher|selector/i, 'RefreshCw'],
   [/privacidad/i, 'Lock']
 ];
 
@@ -70,7 +70,7 @@ const STEPS = [
     num: '03',
     iconName: 'LineChart',
     title: 'Decide con datos reales',
-    desc: 'Consulta a tu CFO con IA, revisa tu flujo proyectado y toma decisiones antes de que el dinero se vaya.'
+    desc: 'Consulta a tu asesor de IA, revisa tu flujo proyectado y toma decisiones con claridad.'
   }
 ];
 
@@ -214,7 +214,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
               <div style={{ position: 'relative' }}>
                 <button onClick={handleInstallClick} className="gy-btn gy-btn-md gy-btn-ghost-dark gy-install-btn">
                   <Icons.Download size={14} />
-                  <span className="gy-install-text">Instalar App</span>
+                  <span className="gy-install-text">Instalar app</span>
                 </button>
                 {showIosTip && (
                   <div className="gy-modal" style={{ position: 'absolute', top: '48px', right: 0, width: '260px', maxHeight: 'none', padding: '16px' }}>
@@ -285,7 +285,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             </div>
           )}
 
-          <h1>{emphasize(hero.title, 'bajo control')}</h1>
+          <h1>{emphasize(hero.title, 'asesor de IA')}</h1>
 
           <p className="gy-hero-desc">{hero.desc}</p>
 
@@ -302,7 +302,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           <div className="gy-trust-strip">
             <span>{getIcon('ShieldCheck', 14)} Datos encriptados</span>
             <span>{getIcon('RefreshCw', 13)} Cancela cuando quieras</span>
-            <span>{getIcon('MapPin', 13)} Hecho para PYMEs y personas de todo el mundo</span>
+            <span>{getIcon('MapPin', 13)} Hecho para PYMEs y profesionales en Chile</span>
           </div>
         </div>
       </section>
