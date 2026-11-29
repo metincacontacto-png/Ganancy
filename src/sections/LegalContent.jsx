@@ -1,19 +1,24 @@
 // Contenido legal compartido entre el modal de la landing (LandingPageView) y las
-// páginas standalone (/terminos, /privacidad, /reembolsos) que Paddle necesita poder
-// visitar directamente para la aprobación de dominio. Una sola fuente de verdad
-// evita que el texto se desincronice entre ambos lugares.
+// páginas standalone (/terminos, /privacidad, /reembolsos) con marco normativo de Chile.
+// Titularidad y operación legal: LINKI GROUP SpA.
 
 export function TermsContent() {
   return (
     <>
-      <p><strong>1. Aceptación de los Términos</strong></p>
-      <p>Al acceder y utilizar la plataforma Ganancy, usted acepta estar sujeto a estos Términos de Servicio. Si no está de acuerdo con alguna parte de estos términos, no debe utilizar nuestra aplicación.</p>
-      <p><strong>2. Descripción del Servicio</strong></p>
-      <p>Ganancy es una plataforma de software como servicio (SaaS) que permite a los usuarios organizar sus finanzas personales, flujos de caja y pasivos. La plataforma incluye simuladores con Inteligencia Artificial local y herramientas de escaneo de boletas.</p>
-      <p><strong>3. Cuentas y Registro</strong></p>
-      <p>Para utilizar ciertas funciones de la aplicación, deberá registrarse y mantener una cuenta activa. Usted es responsable de la confidencialidad de su cuenta y contraseña, así como de todas las actividades que ocurran bajo su cuenta.</p>
-      <p><strong>4. Pagos y Suscripciones</strong></p>
-      <p>Nuestros servicios de facturación, cobros de suscripciones y reventas son procesados por <strong>Paddle.com</strong> (nuestro Merchant of Record). Al realizar una compra, usted acepta los términos y condiciones de pago de Paddle.</p>
+      <p><strong>1. Aceptación y Titularidad</strong></p>
+      <p>Al acceder y utilizar la plataforma <strong>Ganancy</strong>, usted acepta estar sujeto a estos Términos de Servicio. Ganancy es una plataforma de software desarrollada y operada por <strong>LINKI GROUP SpA</strong> (RUT 78.333.254-K), constituida bajo las leyes de la República de Chile.</p>
+      
+      <p><strong>2. Marco Legal Aplicable (Chile)</strong></p>
+      <p>La relación entre el usuario y Ganancy se rige por la legislación chilena vigente, en especial por la <strong>Ley N° 19.496 sobre Protección de los Derechos de los Consumidores</strong> y la <strong>Ley N° 19.628 sobre Protección de la Vida Privada</strong>. Cualquier controversia será sometida a la jurisdicción de los tribunales ordinarios de justicia de la República de Chile.</p>
+      
+      <p><strong>3. Descripción del Servicio y Rol No Vinculante</strong></p>
+      <p>Ganancy es una herramienta de software como servicio (SaaS) destinada a la organización, registro y control financiero interno para personas, profesionales y PYMEs. Incluye asistentes de Inteligencia Artificial para análisis y escaneo de comprobantes. <em>Ganancy no presta servicios de asesoría contable formal, auditoría legal ni representación tributaria ante el Servicio de Impuestos Internos (SII).</em></p>
+      
+      <p><strong>4. Cuentas y Responsabilidad de Datos</strong></p>
+      <p>El usuario es responsable de la veracidad de los datos ingresados y de mantener la confidencialidad de sus credenciales. La Inteligencia Artificial asiste en la extracción de datos pero puede presentar imprecisiones; es deber del usuario revisar y validar montos, RUT e IVA antes de confirmar registros.</p>
+      
+      <p><strong>5. Facturación y Cobros</strong></p>
+      <p>Los cobros y suscripciones son procesados de forma segura a través de pasarelas de pago y procesadores autorizados (Paddle / pasarelas locales). Los valores se informan de manera transparente en pesos chilenos (CLP) o su equivalente en dólares sin cobros ocultos.</p>
     </>
   );
 }
@@ -21,12 +26,17 @@ export function TermsContent() {
 export function PrivacyContent() {
   return (
     <>
-      <p><strong>1. Recolección de Información</strong></p>
-      <p>Recopilamos información necesaria para la autenticación y prestación del servicio (nombre, dirección de correo electrónico y datos financieros que usted decida ingresar voluntariamente en sus tablas de presupuesto).</p>
-      <p><strong>2. Uso de los Datos</strong></p>
-      <p>Los datos financieros ingresados en Ganancy se procesan localmente en su dispositivo y se almacenan de forma encriptada en la base de datos de la plataforma. No comercializamos ni transferimos sus datos a terceros.</p>
-      <p><strong>3. Seguridad de los Datos</strong></p>
-      <p>Implementamos medidas de seguridad técnicas (encriptación SSL, políticas de seguridad CSP) para resguardar su información contra acceso no autorizado.</p>
+      <p><strong>1. Cumplimiento Normativo (Ley N° 19.628)</strong></p>
+      <p>En cumplimiento con la <strong>Ley N° 19.628 sobre Protección de la Vida Privada</strong> de la República de Chile, resguardamos la confidencialidad y seguridad de todos los datos personales y financieros que usted ingresa en Ganancy.</p>
+      
+      <p><strong>2. Arquitectura de Seguridad y Almacenamiento</strong></p>
+      <p>Toda la información se transmite cifrada mediante protocolo <strong>TLS 1.3</strong> y se almacena en bases de datos PostgreSQL protegidas con <strong>encriptación en reposo AES-256</strong> en infraestructura de nube segura (Supabase / AWS). Cada usuario cuenta con aislamiento estricto de registros mediante políticas de seguridad a nivel de fila (<strong>Row Level Security - RLS</strong>), impidiendo el acceso cruzado entre cuentas.</p>
+      
+      <p><strong>3. Privacidad Absoluta de tus Datos</strong></p>
+      <p>Sus datos financieros son de su exclusiva propiedad. <strong>Nunca comercializamos, cedemos ni compartimos su información con terceros</strong>, ni utilizamos sus datos privados para entrenar modelos públicos de Inteligencia Artificial.</p>
+      
+      <p><strong>4. Derechos ARCO</strong></p>
+      <p>Usted puede ejercer en cualquier momento sus derechos de Acceso, Rectificación, Cancelación y Oposición escribiendo a <strong>contacto@ganancy.cl</strong>. Puede solicitar la exportación o eliminación total y permanente de su cuenta y registros cuando lo desee.</p>
     </>
   );
 }
@@ -35,11 +45,13 @@ export function RefundsContent() {
   return (
     <>
       <p><strong>1. Garantía de Satisfacción de 14 Días</strong></p>
-      <p>Queremos que esté completamente satisfecho con Ganancy. Si por cualquier motivo siente que la plataforma no cumple con sus expectativas, tiene derecho a solicitar un reembolso completo dentro de los primeros 14 días contados desde la compra de su suscripción original.</p>
-      <p><strong>2. Proceso de Solicitud</strong></p>
-      <p>Para solicitar un reembolso, puede ponerse en contacto con nuestro equipo de soporte enviando un correo a <strong>contacto@ganancy.cl</strong> indicando su correo de registro y el ID de transacción provisto por nuestro vendedor autorizado <strong>Paddle</strong>.</p>
-      <p><strong>3. Tiempo de Procesamiento</strong></p>
-      <p>Una vez aprobada la solicitud, el reembolso se procesará de inmediato a través del sistema de Paddle y el dinero se devolverá al mismo medio de pago utilizado para la compra en un plazo de 3 a 10 días hábiles bancarios.</p>
+      <p>Queremos que use Ganancy con total tranquilidad. Conforme a las buenas prácticas y al derecho de retracto de la <strong>Ley N° 19.496</strong>, ofrecemos una <strong>garantía de satisfacción total de 14 días corridos</strong> contados desde la contratación de cualquier plan de pago.</p>
+      
+      <p><strong>2. Procedimiento Simple sin Fricción</strong></p>
+      <p>Si la plataforma no cumple con sus expectativas, sólo debe enviar un correo a <strong>contacto@ganancy.cl</strong> dentro de los primeros 14 días indicando su correo de cuenta. No exigimos justificaciones engorrosas ni permanencias forzosas.</p>
+      
+      <p><strong>3. Devolución de Fondos</strong></p>
+      <p>Una vez solicitada, la orden de reembolso se emite en un plazo máximo de 24 a 48 horas hábiles hacia el mismo medio de pago original (tarjeta de débito/crédito bancaria chilena o procesador de pago). El abono efectivo dependerá de los tiempos interbancarios de su emisor (habitualmente entre 3 y 7 días hábiles).</p>
     </>
   );
 }
@@ -47,12 +59,17 @@ export function RefundsContent() {
 export function ContactContent() {
   return (
     <>
-      <p>Para cualquier duda legal, soporte técnico, consultas sobre facturación o solicitudes de reembolso, puede comunicarse directamente con nuestro equipo de atención comercial:</p>
-      <p style={{ marginTop: '8px' }}><strong>Correo Electrónico de Soporte:</strong></p>
-      <p><a href="mailto:contacto@ganancy.cl">contacto@ganancy.cl</a></p>
-      <p style={{ marginTop: '8px' }}><strong>Dirección Comercial y Representación Legal:</strong></p>
-      <p>Metinca SpA / Ganancy</p>
-      <p>Santiago de Chile, Chile</p>
+      <p>Estamos a tu disposición para soporte técnico, dudas comerciales, consultas sobre facturación o solicitudes de reembolso:</p>
+      <p style={{ marginTop: '12px' }}><strong>Correo Electrónico Directo:</strong></p>
+      <p><a href="mailto:contacto@ganancy.cl" style={{ color: 'var(--gy-blue, #0071e3)', fontWeight: 600 }}>contacto@ganancy.cl</a></p>
+      
+      <p style={{ marginTop: '12px' }}><strong>Razón Social y Representación Legal:</strong></p>
+      <p><strong>LINKI GROUP SpA</strong></p>
+      <p>RUT: 78.333.254-K</p>
+      <p>Domicilio: Volcán Tupungato 4010, Puerto Varas, Región de Los Lagos / Santiago, Chile</p>
+      
+      <p style={{ marginTop: '12px' }}><strong>Horario de Atención:</strong></p>
+      <p>Lunes a Viernes de 09:00 a 18:30 hrs (Hora de Chile continental).</p>
     </>
   );
 }

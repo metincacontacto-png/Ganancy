@@ -336,7 +336,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </div>
 
           <div className="gy-trust-strip">
-            <span>{getIcon('ShieldCheck', 14)} Datos encriptados</span>
+            <span>{getIcon('ShieldCheck', 14)} Encriptación TLS 1.3 / AES-256 (Supabase RLS)</span>
             <span>{getIcon('RefreshCw', 13)} Cancela cuando quieras</span>
             <span>{getIcon('MapPin', 13)} Hecho para PYMEs y profesionales en Chile</span>
           </div>
@@ -427,6 +427,137 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
               </ul>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      {/* HISTORIA DE ORIGEN & CASOS BETA */}
+      <section id="historia" className="gy-section" style={{ background: 'rgba(255,255,255,0.015)' }}>
+        <div className="gy-container">
+          <Reveal className="gy-section-head">
+            <span className="gy-eyebrow">{getIcon('HeartHandshake', 12, 'var(--gy-amber)')} Por qué creamos Ganancy</span>
+            <h2>Nacido de la frustración real de emprender en Chile</h2>
+            <p style={{ maxWidth: '680px', margin: '0 auto' }}>
+              Vimos a decenas de fundadores y profesionales perder fines de semana enteros cuadrando boletas en Excel,
+              mezclando la tarjeta del negocio con la de la casa y llegando a ciegas a fin de mes. Creamos Ganancy para
+              que ordenar tu dinero tome segundos, con un asesor de IA que te habla en simple y con datos reales de tu caja.
+            </p>
+          </Reveal>
+
+          {/* CASOS DE LA BETA */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '20px',
+            marginTop: '40px'
+          }}>
+            <Reveal delay={0} className="gy-card" style={{
+              padding: '28px 24px',
+              borderRadius: '16px',
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between'
+            }}>
+              <div>
+                <div style={{ color: 'var(--gy-amber, #ffb340)', fontSize: '15px', marginBottom: '12px' }}>
+                  ★★★★★
+                </div>
+                <p style={{ fontSize: '14.5px', color: 'var(--gy-text)', lineHeight: '1.6', fontStyle: 'italic', margin: '0 0 20px' }}>
+                  &ldquo;Dejé de mezclar los gastos del negocio con los de mi casa. El escáner de boletas y la vista separada me ahorran unas 4 horas al mes antes de mandarle todo a mi contador.&rdquo;
+                </p>
+              </div>
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(0,113,227,0.2)', color: '#6fb4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>
+                  MV
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--gy-text)' }}>Matías V.</div>
+                  <div style={{ fontSize: '12px', color: 'var(--gy-text-soft)' }}>Agencia de Servicios · Santiago</div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delay={100} className="gy-card" style={{
+              padding: '28px 24px',
+              borderRadius: '16px',
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between'
+            }}>
+              <div>
+                <div style={{ color: 'var(--gy-amber, #ffb340)', fontSize: '15px', marginBottom: '12px' }}>
+                  ★★★★★
+                </div>
+                <p style={{ fontSize: '14.5px', color: 'var(--gy-text)', lineHeight: '1.6', fontStyle: 'italic', margin: '0 0 20px' }}>
+                  &ldquo;Por fin sé exactamente cuánto dinero tendré disponible el próximo mes. El asesor de IA me ayudó a entender mi flujo sin tener que lidiar con fórmulas de Excel complicadas.&rdquo;
+                </p>
+              </div>
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(16,185,129,0.2)', color: '#34d399', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>
+                  CR
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--gy-text)' }}>Camila R.</div>
+                  <div style={{ fontSize: '12px', color: 'var(--gy-text-soft)' }}>Consultora Independiente · Viña del Mar</div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delay={200} className="gy-card" style={{
+              padding: '28px 24px',
+              borderRadius: '16px',
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between'
+            }}>
+              <div>
+                <div style={{ color: 'var(--gy-amber, #ffb340)', fontSize: '15px', marginBottom: '12px' }}>
+                  ★★★★★
+                </div>
+                <p style={{ fontSize: '14.5px', color: 'var(--gy-text)', lineHeight: '1.6', fontStyle: 'italic', margin: '0 0 20px' }}>
+                  &ldquo;Subir una boleta sacándole una foto con el teléfono y que registre el monto e IVA al instante resolvió el 90% del desorden que siempre postergaba en mi local.&rdquo;
+                </p>
+              </div>
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,149,0,0.2)', color: '#ffb340', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>
+                  FT
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--gy-text)' }}>Felipe T.</div>
+                  <div style={{ fontSize: '12px', color: 'var(--gy-text-soft)' }}>Comercio & PYME · Puerto Varas</div>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* RESPALDO FUNDADOR / EQUIPO */}
+          <Reveal delay={150} style={{
+            marginTop: '32px',
+            padding: '16px 20px',
+            borderRadius: '12px',
+            background: 'rgba(255,255,255,0.02)',
+            border: '1px solid rgba(255,255,255,0.06)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            fontSize: '13px',
+            color: 'var(--gy-text-soft)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ color: '#6fb4ff' }}>{getIcon('ShieldCheck', 16)}</span>
+              <span>Desarrollado y respaldado en Chile por <strong>LINKI GROUP SpA</strong> · RUT 78.333.254-K</span>
+            </div>
+            <div>
+              Atención directa de fundadores: <a href="mailto:contacto@ganancy.cl" style={{ color: 'var(--gy-text)', fontWeight: 600, textDecoration: 'underline' }}>contacto@ganancy.cl</a>
+            </div>
+          </Reveal>
         </div>
       </section>
 
