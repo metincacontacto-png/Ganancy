@@ -52,14 +52,13 @@ export const LANDING_PAGE_DEFAULTS = {
   ],
   pricingHeader: {
     title: "Planes de Suscripción Flexibles",
-    subtitle: "Desde finanzas personales básicas hasta soluciones corporativas hechas a medida"
+    subtitle: "Precios transparentes y sin sorpresas. Cancela cuando quieras sin contratos ni permanencia."
   },
   plans: [
     {
       id: "plan_personal",
       name: "Plan Personal",
       price: 7,
-      originalPrice: 14,
       period: "mes",
       iconName: "User",
       color: "#0071e3",
@@ -76,16 +75,15 @@ export const LANDING_PAGE_DEFAULTS = {
       id: "plan_completo",
       name: "Plan Completo (Empresa + Personal)",
       price: 10,
-      originalPrice: 25,
       period: "mes",
       iconName: "Briefcase",
       color: "#0a84ff",
-      desc: "La solución total para separar de verdad tu vida de tu negocio. Controla tu caja, IA y auditoría tributaria en vivo.",
+      desc: "La solución total para separar de verdad tu vida de tu negocio. Controla tu caja, IA y auditoría en vivo.",
       features: [
         "Separación Contable 1-Click (Vistas Negocio/Personal)",
         "Vista Consolidada Unificada en Tiempo Real",
         "Escáner Inteligente OCR de boletas y facturas",
-        "Visor Tributario y almacenamiento para el SII",
+        "Visor y almacenamiento digital de respaldos",
         "Gestor de Activos y Categorías con drag-and-drop",
         "Asesor Contable y CFO Inteligente IA de Élite completo",
         "Simulador de punto de equilibrio y márgenes"
@@ -97,7 +95,6 @@ export const LANDING_PAGE_DEFAULTS = {
       id: "plan_familiar",
       name: "Plan Familiar (Multi-Perfil)",
       price: 15,
-      originalPrice: 30,
       period: "mes",
       iconName: "Users",
       color: "#ff9500",
@@ -115,20 +112,24 @@ export const LANDING_PAGE_DEFAULTS = {
   ],
   faqsHeader: {
     title: "Preguntas Frecuentes",
-    subtitle: "Entiende por qué separar tus finanzas es vital para la salud tributaria de tu empresa"
+    subtitle: "Entiende cómo Ganancy te ayuda a mantener tus finanzas bajo control"
   },
   faqs: [
     {
-      q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
-      a: "Mezclar cuentas (ej: pagar la mercadería del negocio con tu cuenta personal, o comprar el supermercado de tu casa a nombre de la empresa) es catalogado como 'retiro encubierto' o 'gasto rechazado' por el SII. Esto puede generar multas severas, rechazo de créditos de IVA y serios dolores de cabeza durante una fiscalización."
+      q: "¿Por qué es importante separar finanzas personales de las del negocio?",
+      a: "Mezclar cuentas dificulta saber la rentabilidad real de tu empresa, complica la contabilidad mensual y puede originar contingencias tributarias como gastos rechazados. Separar todo desde el inicio da orden y tranquilidad."
     },
     {
       q: "¿Cómo funciona el Aislamiento Contable en 1-Click?",
-      a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para presentárselos a tu contador o al SII, o bien activar la 'Vista Consolidada'."
+      a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para revisarlos con tu contador, o bien activar la 'Vista Consolidada'."
     },
     {
-      q: "¿El Escáner IA y Visor SII cumplen con la normativa fiscal?",
-      a: "Sí. Cada boleta o factura que subes al Escáner es analizada por nuestra IA para extraer montos, RUT y desglose de IVA de forma automática. Luego, el archivo físico queda respaldado y linkeado en el visor tributario en la nube para demostrar que los gastos están debidamente justificados ante el SII."
+      q: "¿El Escáner IA y Visor de documentos reemplazan la contabilidad oficial o al SII?",
+      a: "No. El Escáner IA te ayuda a digitalizar, categorizar y almacenar tus respaldos de compras y ventas de forma ordenada para facilitar tu gestión y la revisión con tu contador. Ganancy es una herramienta de organización y control financiero interno; no reemplaza la asesoría tributaria profesional ni certifica gastos ante el SII."
+    },
+    {
+      q: "¿La Inteligencia Artificial puede cometer errores en la lectura de comprobantes?",
+      a: "Sí. Los modelos de Inteligencia Artificial leen automáticamente los documentos, pero pueden presentarse imprecisiones en la detección de RUT, montos o IVA según la calidad de la imagen. Por seguridad, siempre debes revisar y confirmar los datos antes de guardarlos."
     },
     {
       q: "¿Cómo puedo cambiar de plan de suscripción en el futuro?",
@@ -136,7 +137,7 @@ export const LANDING_PAGE_DEFAULTS = {
     }
   ],
   footer: {
-    brandText: "GANANCY es un producto de GANIMIDES — El software de control de caja y auditoría contable definitivo para PYMEs.",
-    copyright: "© 2026 GANIMIDES. Todos los derechos reservados. Cumple con la normativa tributaria del Servicio de Impuestos Internos (SII)."
+    brandText: "GANANCY es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.",
+    copyright: "© 2026 AgendaLink. Todos los derechos reservados. Un producto de LINKI GROUP SpA"
   }
 };

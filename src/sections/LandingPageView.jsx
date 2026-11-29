@@ -361,33 +361,33 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
       <section className="gy-section gy-section-tight">
         <div className="gy-container">
           <Reveal className="gy-section-head">
-            <span className="gy-eyebrow">{getIcon('Sparkles', 12, 'var(--gy-amber)')} Por qué existe Ganancy</span>
-            <h2>Mezclar tus finanzas te puede salir caro</h2>
-            <p>El SII cataloga los gastos mezclados como retiro encubierto. Ganancy separa todo desde el primer clic.</p>
+            <span className="gy-eyebrow">{getIcon('Sparkles', 12, 'var(--gy-amber)')} Separación Inteligente</span>
+            <h2>Mantén tus finanzas en orden desde el primer día</h2>
+            <p>Aislar los gastos de tu negocio de tus cuentas personales te da claridad absoluta y previene desorden contable.</p>
           </Reveal>
 
           <div className="gy-split">
             <Reveal className="gy-split-card gy-bad">
               <div className="gy-split-icon">{getIcon('AlertTriangle', 22)}</div>
               <span className="gy-split-tag">Sin separar tus finanzas</span>
-              <h3>El desorden que preocupa al SII</h3>
-              <p>Pagar la mercadería del negocio con tu cuenta personal, o el súper de tu casa con la cuenta de la empresa, se cataloga como retiro encubierto o gasto rechazado.</p>
+              <h3>El riesgo del desorden financiero</h3>
+              <p>Pagar compras del negocio con cuentas personales o viceversa dificulta saber tu rentabilidad real y complica la gestión contable de tu empresa.</p>
               <ul className="gy-split-list">
-                <li><span className="gy-split-check">{getIcon('X', 14)}</span> Multas y créditos de IVA perdidos</li>
-                <li><span className="gy-split-check">{getIcon('X', 14)}</span> Boletas sueltas y difíciles de auditar</li>
-                <li><span className="gy-split-check">{getIcon('X', 14)}</span> Todo mezclado en hojas de cálculo</li>
+                <li><span className="gy-split-check">{getIcon('X', 14)}</span> Falta de claridad en márgenes y ganancias</li>
+                <li><span className="gy-split-check">{getIcon('X', 14)}</span> Comprobantes sueltos y difíciles de conciliar</li>
+                <li><span className="gy-split-check">{getIcon('X', 14)}</span> Pérdida de tiempo en hojas de cálculo desactualizadas</li>
               </ul>
             </Reveal>
 
             <Reveal delay={100} className="gy-split-card gy-good">
               <div className="gy-split-icon">{getIcon('ShieldCheck', 22)}</div>
               <span className="gy-split-tag">Con Ganancy</span>
-              <h3>Control absoluto, a un click</h3>
-              <p>Aísla tus cuentas contables al instante, respalda cada boleta para una fiscalización y consulta tu CFO con IA antes de tomar una decisión.</p>
+              <h3>Control y tranquilidad en 1 clic</h3>
+              <p>Etiqueta y aísla tus cuentas contables al instante, respalda digitalmente cada boleta y consulta tu asesor IA antes de tomar decisiones.</p>
               <ul className="gy-split-list">
-                <li><span className="gy-split-check">{getIcon('CheckCircle2', 14)}</span> Aislamiento contable 1-click</li>
-                <li><span className="gy-split-check">{getIcon('CheckCircle2', 14)}</span> Boletas respaldadas y listas para el SII</li>
-                <li><span className="gy-split-check">{getIcon('CheckCircle2', 14)}</span> IA que calcula RUT, montos e IVA por ti</li>
+                <li><span className="gy-split-check">{getIcon('CheckCircle2', 14)}</span> Aislamiento contable en 1 clic (Negocio / Personal)</li>
+                <li><span className="gy-split-check">{getIcon('CheckCircle2', 14)}</span> Respaldo digital organizado para tu contador</li>
+                <li><span className="gy-split-check">{getIcon('CheckCircle2', 14)}</span> Asistencia IA para lectura de datos y control de flujo</li>
               </ul>
             </Reveal>
           </div>
