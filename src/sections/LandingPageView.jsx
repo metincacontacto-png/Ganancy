@@ -185,11 +185,48 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
   };
 
   const formatMoney = (val) => {
-    if (val === null) return 'Cotizar';
+    if (val === null || val === undefined) return 'Cotizar';
+    const num = Number(val);
+    const amount = (num > 0 && num < 100) ? num * 1000 : num;
     return '$' + new Intl.NumberFormat('es-CL', {
       maximumFractionDigits: 0
-    }).format(val) + ' CLP';
+    }).format(amount) + ' CLP';
   };
+
+  // Forzar precios estrictos en pesos chilenos ($7.000, $10.000, $15.000)
+  const normalizedPlans = (plans || []).map((plan) => {
+    let price = plan.price;
+    let originalPrice = plan.originalPrice;
+    let yearlyPrice = plan.yearlyPrice;
+
+    if (plan.id === 'plan_personal' || plan.name?.toLowerCase().includes('personal')) {
+      price = 7000;
+      originalPrice = 14000;
+      yearlyPrice = 70000;
+    } else if (plan.id === 'plan_completo' || plan.name?.toLowerCase().includes('completo') || plan.name?.toLowerCase().includes('empresa')) {
+      price = 10000;
+      originalPrice = 20000;
+      yearlyPrice = 100000;
+    } else if (plan.id === 'plan_familiar' || plan.name?.toLowerCase().includes('familiar')) {
+      price = 15000;
+      originalPrice = 30000;
+      yearlyPrice = 150000;
+    } else {
+      if (price && price < 100) price = price * 1000;
+      if (originalPrice && originalPrice < 100) originalPrice = originalPrice * 1000;
+      if (yearlyPrice && yearlyPrice < 1000) yearlyPrice = yearlyPrice * 1000;
+    }
+
+    return {
+      ...plan,
+      price,
+      originalPrice,
+      yearlyPrice: yearlyPrice || (price ? price * 10 : null)
+    };
+  });
+
+  const footerBrand = 'Ganancy es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.';
+  const footerCopyright = '© 2026 Ganancy. Todos los derechos reservados. Un producto de LINKI GROUP SpA';
 
   const closeMenuAnd = (fn) => (...args) => {
     setMenuOpen(false);
@@ -352,42 +389,15 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </div>
         </div>
 
-        {/* HERO DEVICE VISUAL */}
+        {/* HERO SHOWCASE VISUAL */}
         <div className="gy-hero-visual-wrap">
-          <Reveal className="gy-device-frame" as="div">
-            {/* Floating feature chips */}
-            <div className="gy-float-chip gy-chip-1">
-              <span className="gy-chip-icon" style={{ background: 'rgba(18, 183, 106, 0.2)', color: '#12b76a' }}>
-                <Icons.CheckCircle2 size={15} />
-              </span>
-              <span>Boleta procesada: <strong>$45.990</strong></span>
-            </div>
-            <div className="gy-float-chip gy-chip-2">
-              <span className="gy-chip-icon" style={{ background: 'rgba(0, 113, 227, 0.2)', color: '#0071e3' }}>
-                <Icons.Bot size={15} />
-              </span>
-              <span>Asesor IA: <strong>Flujo proyectado al día</strong></span>
-            </div>
-            <div className="gy-float-chip gy-chip-3">
-              <span className="gy-chip-icon" style={{ background: 'rgba(255, 149, 0, 0.2)', color: '#ff9500' }}>
-                <Icons.Layers size={15} />
-              </span>
-              <span>Separación: <strong>Personal vs Negocio</strong></span>
-            </div>
-
-            <div className="gy-device-chrome">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="gy-device-media">
-              <img
-                src={hero.imageUrl || "/ganancy_og.jpg"}
-                alt="Panel Financiero Ganancy"
-                loading="eager"
-                style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '560px', objectFit: 'cover', objectPosition: 'top' }}
-              />
-            </div>
+          <Reveal className="gy-hero-showcase" as="div">
+            <img
+              src={hero.imageUrl || "/ganancy_og.jpg"}
+              alt="Panel Financiero Ganancy"
+              loading="eager"
+              className="gy-hero-showcase-img"
+            />
           </Reveal>
         </div>
       </section>
@@ -664,7 +674,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </div>
 
           <div className="gy-pricing-grid">
-            {plans.map((plan, idx) => {
+            {normalizedPlans.map((plan, idx) => {
               const isYearly = billingCycle === 'yearly';
               const activePrice = isYearly ? (plan.yearlyPrice || plan.price * 10) : plan.price;
               const activePeriod = isYearly ? 'año' : plan.period;
@@ -750,54 +760,56 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
       <section className="gy-section" style={{ paddingTop: '20px', paddingBottom: '60px' }}>
         <div className="gy-container" style={{ maxWidth: '780px' }}>
           <Reveal className="gy-lead-card" style={{
-            padding: '36px 28px',
-            borderRadius: '16px',
-            border: '1px solid rgba(0,113,227,0.25)',
-            background: 'linear-gradient(180deg, rgba(16,24,38,0.7) 0%, rgba(10,14,20,0.85) 100%)',
+            padding: '40px 32px',
+            borderRadius: '20px',
+            border: '1.5px solid rgba(0, 113, 227, 0.18)',
+            background: 'linear-gradient(145deg, #ffffff 0%, #f8faff 100%)',
+            boxShadow: '0 20px 48px rgba(0, 113, 227, 0.08), 0 4px 14px rgba(10, 13, 20, 0.03)',
             textAlign: 'center'
           }}>
-            <div style={{ display: 'inline-flex', padding: '10px', borderRadius: '50%', background: 'rgba(0,113,227,0.15)', color: '#6fb4ff', marginBottom: '14px' }}>
-              {getIcon('FileSpreadsheet', 24)}
+            <div style={{ display: 'inline-flex', padding: '12px', borderRadius: '50%', background: 'rgba(0,113,227,0.1)', color: '#0071e3', marginBottom: '16px' }}>
+              {getIcon('FileSpreadsheet', 26)}
             </div>
-            <h3 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '8px', color: 'var(--gy-text)' }}>
+            <h3 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '10px', color: '#0a0d14', letterSpacing: '-0.4px' }}>
               ¿Aún no estás listo para contratar?
             </h3>
-            <p style={{ fontSize: '14px', color: 'var(--gy-text-soft)', marginBottom: '20px', lineHeight: '1.5', maxWidth: '520px', margin: '0 auto 20px' }}>
-              Descarga gratis nuestra <strong>Plantilla de Flujo de Caja y Separación de Cuentas</strong> en Excel para comenzar a ordenar tus finanzas hoy mismo.
+            <p style={{ fontSize: '15px', color: '#4b5563', marginBottom: '24px', lineHeight: '1.6', maxWidth: '540px', margin: '0 auto 24px' }}>
+              Descarga gratis nuestra <strong style={{ color: '#0a0d14' }}>Plantilla de Flujo de Caja y Separación de Cuentas</strong> en Excel para comenzar a ordenar tus finanzas hoy mismo.
             </p>
             {leadSubmitted ? (
-              <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', fontSize: '14px', fontWeight: 600, textAlign: 'center', maxWidth: '520px', margin: '0 auto' }}>
-                <div style={{ marginBottom: '6px' }}>✓ ¡Descarga iniciada! Revisa tus descargas.</div>
-                <div style={{ fontSize: '12.5px', color: 'rgba(255,255,255,0.7)', fontWeight: 400 }}>
+              <div style={{ padding: '16px 22px', borderRadius: '12px', background: 'rgba(16,185,129,0.12)', border: '1.5px solid rgba(16,185,129,0.35)', color: '#065f46', fontSize: '14.5px', fontWeight: 600, textAlign: 'center', maxWidth: '520px', margin: '0 auto' }}>
+                <div style={{ marginBottom: '6px', fontWeight: 700, color: '#047857' }}>✓ ¡Descarga iniciada con éxito!</div>
+                <div style={{ fontSize: '13px', color: '#374151', fontWeight: 400 }}>
                   Si la descarga no comenzó automáticamente,{' '}
-                  <a href="/ganancy_plantilla_modelo.xlsx" download="ganancy_plantilla_flujo_caja.xlsx" style={{ color: '#60a5fa', textDecoration: 'underline', fontWeight: 600 }}>
+                  <a href="/ganancy_plantilla_modelo.xlsx" download="ganancy_plantilla_flujo_caja.xlsx" style={{ color: '#0071e3', textDecoration: 'underline', fontWeight: 700 }}>
                     haz clic aquí para descargar el Excel
                   </a>.
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleLeadSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', maxWidth: '460px', margin: '0 auto' }}>
+              <form onSubmit={handleLeadSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', maxWidth: '480px', margin: '0 auto' }}>
                 <input
                   type="email"
                   required
-                  placeholder="Tu correo electrónico"
+                  placeholder="Ingresa tu correo electrónico"
                   value={leadEmail}
                   onChange={(e) => setLeadEmail(e.target.value)}
                   style={{
-                    flex: '1 1 220px',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    background: 'rgba(255,255,255,0.06)',
-                    color: '#fff',
-                    fontSize: '14px',
-                    outline: 'none'
+                    flex: '1 1 240px',
+                    padding: '12px 16px',
+                    borderRadius: '10px',
+                    border: '1.5px solid #d1d5db',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '14.5px',
+                    outline: 'none',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.03)'
                   }}
                 />
                 <button
                   type="submit"
                   className="gy-btn gy-btn-primary"
-                  style={{ padding: '10px 20px', fontSize: '14px', fontWeight: 600, borderRadius: '8px' }}
+                  style={{ padding: '12px 22px', fontSize: '14.5px', fontWeight: 700, borderRadius: '10px' }}
                 >
                   Descargar Plantilla Gratis
                 </button>
@@ -860,8 +872,8 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
       {/* FOOTER */}
       <footer className="gy-footer">
         <div className="gy-container gy-footer-inner">
-          <div className="gy-footer-brand">{footer.brandText}</div>
-          <div className="gy-footer-copy">{footer.copyright}</div>
+          <div className="gy-footer-brand">{footerBrand}</div>
+          <div className="gy-footer-copy">{footerCopyright}</div>
           <div className="gy-footer-links">
             <a href="/terminos">Términos de Servicio</a>
             <a href="/privacidad">Política de Privacidad</a>

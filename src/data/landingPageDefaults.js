@@ -58,9 +58,9 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "plan_personal",
       name: "Plan Personal",
-      price: 6990,
-      originalPrice: 13990,
-      yearlyPrice: 69900,
+      price: 7000,
+      originalPrice: 14000,
+      yearlyPrice: 70000,
       period: "mes",
       iconName: "User",
       color: "#0071e3",
@@ -76,9 +76,9 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "plan_completo",
       name: "Plan Completo (Empresa + Personal)",
-      price: 9990,
-      originalPrice: 24990,
-      yearlyPrice: 99900,
+      price: 10000,
+      originalPrice: 20000,
+      yearlyPrice: 100000,
       period: "mes",
       iconName: "Briefcase",
       color: "#0a84ff",
@@ -98,9 +98,9 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "plan_familiar",
       name: "Plan Familiar (Multi-Perfil)",
-      price: 14990,
-      originalPrice: 29990,
-      yearlyPrice: 149900,
+      price: 15000,
+      originalPrice: 30000,
+      yearlyPrice: 150000,
       period: "mes",
       iconName: "Users",
       color: "#ff9500",
@@ -143,7 +143,7 @@ export const LANDING_PAGE_DEFAULTS = {
     }
   ],
   footer: {
-    brandText: "GANANCY es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.",
-    copyright: "© 2026 AgendaLink. Todos los derechos reservados. Un producto de LINKI GROUP SpA"
+    brandText: "Ganancy es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.",
+    copyright: "© 2026 Ganancy. Todos los derechos reservados. Un producto de LINKI GROUP SpA"
   }
 };

@@ -178,17 +178,20 @@
   right: 0;
   z-index: 200;
   margin: 0;
-  background: transparent;
-  border-bottom: 1px solid transparent;
-  padding: 24px 0;
-  transition: padding 0.3s var(--gy-ease), background 0.3s var(--gy-ease), border-color 0.3s var(--gy-ease), backdrop-filter 0.3s var(--gy-ease);
+  background: rgba(6, 8, 16, 0.92);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 20px 0;
+  transition: padding 0.3s var(--gy-ease), background 0.3s var(--gy-ease), border-color 0.3s var(--gy-ease), box-shadow 0.3s var(--gy-ease);
 }
 
 .gy-header.is-scrolled {
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  background: rgba(6, 7, 12, 0.82);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  background: rgba(6, 7, 12, 0.98);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   padding: 14px 0;
 }
 
@@ -303,7 +306,7 @@
 .gy-hero {
   position: relative;
   background: #0a1172;
-  padding: 140px 0 0;
+  padding: 130px 0 84px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -433,9 +436,32 @@
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 1000px;
-  margin: 52px auto 0;
-  padding: 0 24px 0;
+  max-width: 1060px;
+  margin: 44px auto 0;
+  padding: 0 24px;
+}
+
+.gy-hero-showcase {
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(20, 27, 45, 0.9) 0%, rgba(9, 12, 22, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 8px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition: transform 0.4s var(--gy-ease), box-shadow 0.4s var(--gy-ease);
+}
+
+.gy-hero-showcase:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 38px 100px rgba(0, 113, 227, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.gy-hero-showcase-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
 }
 
 .gy-device-frame {
