@@ -4,7 +4,7 @@ export const LANDING_PAGE_DEFAULTS = {
     badge: "Plataforma Financiera · Negocio + Personal",
     title: "Registra y ordena tu dinero con un asesor de IA",
     desc: "Ganancy es la plataforma financiera que te permite registrar y ordenar tu dinero — personal y de tu negocio — en un solo lugar, con un asesor de IA que te ayuda a tomar mejores decisiones.",
-    ctaPrimary: "Probar Demo Gratis",
+    ctaPrimary: "Comenzar Gratis",
     ctaSecondary: "Ver Planes",
     imageUrl: "/ganancy_concept.png"
   },
@@ -52,13 +52,15 @@ export const LANDING_PAGE_DEFAULTS = {
   ],
   pricingHeader: {
     title: "Planes de Suscripción Flexibles",
-    subtitle: "Precios transparentes y sin sorpresas. Cancela cuando quieras sin contratos ni permanencia."
+    subtitle: "Precios de lanzamiento en pesos chilenos (CLP) para los primeros 100 cupos. Cancela cuando quieras sin permanencia."
   },
   plans: [
     {
       id: "plan_personal",
       name: "Plan Personal",
-      price: 7,
+      price: 6990,
+      originalPrice: 13990,
+      yearlyPrice: 69900,
       period: "mes",
       iconName: "User",
       color: "#0071e3",
@@ -74,15 +76,17 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "plan_completo",
       name: "Plan Completo (Empresa + Personal)",
-      price: 10,
+      price: 9990,
+      originalPrice: 24990,
+      yearlyPrice: 99900,
       period: "mes",
       iconName: "Briefcase",
       color: "#0a84ff",
       desc: "La solución total para separar de verdad tu vida de tu negocio. Organiza tu caja, clasifica tus gastos y consulta a tu asesor de IA.",
       features: [
         "Asesor de IA financiero y contable para tu negocio",
-        "Separación contable en 1 clic (Vistas Negocio / Personal)",
-        "Panel consolidado unificado en tiempo real",
+        "Separación contable en 1 clic: aísla los gastos de tu empresa para tu contador",
+        "Vista consolidada unificada: visualiza el total de tu patrimonio uniendo negocio y cuentas personales",
         "Escáner inteligente de boletas y facturas",
         "Visor y almacenamiento digital de respaldos",
         "Gestión visual de activos y categorías",
@@ -94,7 +98,9 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "plan_familiar",
       name: "Plan Familiar (Multi-Perfil)",
-      price: 15,
+      price: 14990,
+      originalPrice: 29990,
+      yearlyPrice: 149900,
       period: "mes",
       iconName: "Users",
       color: "#ff9500",

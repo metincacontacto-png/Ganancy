@@ -79,6 +79,27 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
   const [activeLegalModal, setActiveLegalModal] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [billingCycle, setBillingCycle] = useState('monthly');
+  const [leadEmail, setLeadEmail] = useState('');
+  const [leadSubmitted, setLeadSubmitted] = useState(false);
+
+  const handleLeadSubmit = (e) => {
+    e.preventDefault();
+    if (!leadEmail) return;
+    setLeadSubmitted(true);
+  };
+
+  const getFeatureCta = (id) => {
+    switch (id) {
+      case 'feat_1': return 'Ver mi panel';
+      case 'feat_2': return 'Escanear comprobante';
+      case 'feat_3': return 'Proyectar mi flujo';
+      case 'feat_4': return 'Importar cartola';
+      case 'feat_5': return 'Organizar mis deudas';
+      case 'feat_6': return 'Separar mis finanzas';
+      default: return 'Comenzar gratis';
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 40);
@@ -155,9 +176,9 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
 
   const formatMoney = (val) => {
     if (val === null) return 'Cotizar';
-    return 'US$' + new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 0
-    }).format(val);
+    return '$' + new Intl.NumberFormat('es-CL', {
+      maximumFractionDigits: 0
+    }).format(val) + ' CLP';
   };
 
   const closeMenuAnd = (fn) => (...args) => {
@@ -208,6 +229,14 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
               <a href="#features" className="gy-nav-link">Características</a>
               <a href="#pricing" className="gy-nav-link">Planes de Precios</a>
               <a href="#faqs" className="gy-nav-link">Preguntas Frecuentes</a>
+              <button
+                type="button"
+                onClick={() => setActiveLegalModal('contact')}
+                className="gy-nav-link"
+                style={{ background: 'none', border: 'none', cursor: 'pointer', font: 'inherit', padding: 0 }}
+              >
+                Contacto
+              </button>
             </nav>
 
             {showInstallBtn && (
@@ -264,6 +293,13 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           <a href="#features" onClick={closeMenuAnd()}>Características</a>
           <a href="#pricing" onClick={closeMenuAnd()}>Planes de Precios</a>
           <a href="#faqs" onClick={closeMenuAnd()}>Preguntas Frecuentes</a>
+          <button
+            type="button"
+            onClick={closeMenuAnd(() => setActiveLegalModal('contact'))}
+            style={{ textAlign: 'left', background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '8px 0' }}
+          >
+            Contacto
+          </button>
           <button onClick={closeMenuAnd(onEnterLogin)} style={{ color: '#6fb4ff', fontWeight: 700 }}>
             Acceso Cliente
           </button>
@@ -349,7 +385,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
                 <h3>{feat.title}</h3>
                 <p>{feat.desc}</p>
                 <button onClick={onEnterLogin} className="gy-bento-link">
-                  Probar ahora {getIcon('ArrowRight', 14)}
+                  {getFeatureCta(feat.id)} {getIcon('ArrowRight', 14)}
                 </button>
               </Reveal>
             ))}
@@ -403,59 +439,185 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             <p>{pricingHeader.subtitle}</p>
           </Reveal>
 
+          {/* TOGGLE MENSUAL / ANUAL */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '36px' }}>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('monthly')}
+              style={{
+                padding: '8px 20px',
+                borderRadius: '999px',
+                fontWeight: 600,
+                fontSize: '14px',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                background: billingCycle === 'monthly' ? '#0071e3' : 'rgba(255,255,255,0.06)',
+                color: billingCycle === 'monthly' ? '#ffffff' : 'var(--gy-text-soft)',
+                border: '1px solid ' + (billingCycle === 'monthly' ? '#0071e3' : 'rgba(255,255,255,0.12)'),
+              }}
+            >
+              Mensual
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('yearly')}
+              style={{
+                padding: '8px 20px',
+                borderRadius: '999px',
+                fontWeight: 600,
+                fontSize: '14px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'all 0.2s',
+                background: billingCycle === 'yearly' ? '#0071e3' : 'rgba(255,255,255,0.06)',
+                color: billingCycle === 'yearly' ? '#ffffff' : 'var(--gy-text-soft)',
+                border: '1px solid ' + (billingCycle === 'yearly' ? '#0071e3' : 'rgba(255,255,255,0.12)'),
+              }}
+            >
+              <span>Anual</span>
+              <span style={{ fontSize: '11px', background: '#10b981', color: '#ffffff', padding: '2px 8px', borderRadius: '999px', fontWeight: 700 }}>
+                2 meses gratis
+              </span>
+            </button>
+          </div>
+
           <div className="gy-pricing-grid">
-            {plans.map((plan, idx) => (
-              <Reveal key={plan.id} delay={idx * 100} className={`gy-plan-card ${plan.popular ? 'gy-popular' : ''}`}>
-                {plan.tag && <div className="gy-plan-tag">{plan.tag}</div>}
+            {plans.map((plan, idx) => {
+              const isYearly = billingCycle === 'yearly';
+              const activePrice = isYearly ? (plan.yearlyPrice || plan.price * 10) : plan.price;
+              const activePeriod = isYearly ? 'año' : plan.period;
+              const activeOriginalPrice = isYearly ? (plan.originalPrice ? plan.originalPrice * 10 : null) : plan.originalPrice;
 
-                <div className="gy-plan-head">
-                  <div className="gy-plan-icon">{getIcon(plan.iconName || 'User', 19)}</div>
-                  <h3>{plan.name}</h3>
-                </div>
+              return (
+                <Reveal key={plan.id} delay={idx * 100} className={`gy-plan-card ${plan.popular ? 'gy-popular' : ''}`}>
+                  {plan.tag && <div className="gy-plan-tag">{plan.tag}</div>}
 
-                <div>
-                  {plan.originalPrice && (
-                    <div className="gy-price-row" style={{ marginBottom: '2px' }}>
-                      <span className="gy-price-old">{formatMoney(plan.originalPrice)}</span>
-                      <span className="gy-price-badge">Lanzamiento</span>
-                    </div>
-                  )}
-                  <div className="gy-price-row">
-                    <span className="gy-price-now">{formatMoney(plan.price)}</span>
-                    {plan.price !== null && <span className="gy-price-period">/ {plan.period}</span>}
+                  <div className="gy-plan-head">
+                    <div className="gy-plan-icon">{getIcon(plan.iconName || 'User', 19)}</div>
+                    <h3>{plan.name}</h3>
                   </div>
-                </div>
 
-                <p className="gy-plan-desc">{plan.desc}</p>
+                  <div>
+                    {activeOriginalPrice && (
+                      <div className="gy-price-row" style={{ marginBottom: '2px' }}>
+                        <span className="gy-price-old">{formatMoney(activeOriginalPrice)}</span>
+                        <span className="gy-price-badge">Lanzamiento · 100 cupos</span>
+                      </div>
+                    )}
+                    <div className="gy-price-row">
+                      <span className="gy-price-now">{formatMoney(activePrice)}</span>
+                      {activePrice !== null && <span className="gy-price-period">/ {activePeriod}</span>}
+                    </div>
+                  </div>
 
-                <div className="gy-plan-divider" />
+                  <p className="gy-plan-desc">{plan.desc}</p>
 
-                <ul className="gy-plan-features">
-                  {(plan.features || []).map((feat, i) => {
-                    const featIcon = getPlanFeatureIcon(feat);
-                    return (
-                      <li key={i}>
-                        <span className="gy-plan-check">{getIcon('Check', 15, 'var(--gy-amber)')}</span>
-                        {featIcon && (
-                          <span className="gy-plan-feat-icon">{getIcon(featIcon, 14, 'var(--gy-amber)')}</span>
-                        )}
-                        <span>{feat}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
+                  <div className="gy-plan-divider" />
 
-                <button onClick={onEnterLogin} className={`gy-btn ${plan.popular ? 'gy-btn-primary' : 'gy-btn-secondary'}`} style={{ width: '100%', marginTop: '4px' }}>
-                  {plan.price === null ? 'Contactar Ventas' : 'Suscribirme al Plan'}
-                </button>
-              </Reveal>
-            ))}
+                  <ul className="gy-plan-features">
+                    {(plan.features || []).map((feat, i) => {
+                      const featIcon = getPlanFeatureIcon(feat);
+                      return (
+                        <li key={i}>
+                          <span className="gy-plan-check">{getIcon('Check', 15, 'var(--gy-amber)')}</span>
+                          {featIcon && (
+                            <span className="gy-plan-feat-icon">{getIcon(featIcon, 14, 'var(--gy-amber)')}</span>
+                          )}
+                          <span>{feat}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  <button onClick={onEnterLogin} className={`gy-btn ${plan.popular ? 'gy-btn-primary' : 'gy-btn-secondary'}`} style={{ width: '100%', marginTop: '4px' }}>
+                    {plan.price === null ? 'Contactar Ventas' : 'Comenzar con este Plan'}
+                  </button>
+                </Reveal>
+              );
+            })}
           </div>
 
           <div className="gy-guarantee-row">
             {getIcon('ShieldCheck', 16, 'var(--gy-blue)')}
             Garantía de devolución de 14 días · Cancela cuando quieras, sin contratos forzosos
           </div>
+
+          <div style={{ marginTop: '28px', textAlign: 'center' }}>
+            <p style={{ margin: '0 0 10px', fontSize: '13px', fontWeight: 600, color: 'var(--gy-text)' }}>
+              Medios de pago locales aceptados en Chile
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', alignItems: 'center' }}>
+              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '5px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'var(--gy-text-soft)' }}>
+                💳 Webpay Plus / Redcompra
+              </span>
+              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '5px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'var(--gy-text-soft)' }}>
+                💳 Tarjetas de Débito y Crédito
+              </span>
+              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '5px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'var(--gy-text-soft)' }}>
+                ⚡ Mercado Pago & MACH
+              </span>
+            </div>
+            <p style={{ marginTop: '12px', fontSize: '12px', color: 'var(--gy-text-faint)', maxWidth: '640px', margin: '12px auto 0' }}>
+              * Precios promocionales de lanzamiento garantizados durante los primeros 12 meses para los primeros 100 cupos registrados. Posterior a ese período, aplica precio de lista regular.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* LEAD MAGNET */}
+      <section className="gy-section" style={{ paddingTop: '20px', paddingBottom: '60px' }}>
+        <div className="gy-container" style={{ maxWidth: '780px' }}>
+          <Reveal className="gy-lead-card" style={{
+            padding: '36px 28px',
+            borderRadius: '16px',
+            border: '1px solid rgba(0,113,227,0.25)',
+            background: 'linear-gradient(180deg, rgba(16,24,38,0.7) 0%, rgba(10,14,20,0.85) 100%)',
+            textAlign: 'center'
+          }}>
+            <div style={{ display: 'inline-flex', padding: '10px', borderRadius: '50%', background: 'rgba(0,113,227,0.15)', color: '#6fb4ff', marginBottom: '14px' }}>
+              {getIcon('FileSpreadsheet', 24)}
+            </div>
+            <h3 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '8px', color: 'var(--gy-text)' }}>
+              ¿Aún no estás listo para contratar?
+            </h3>
+            <p style={{ fontSize: '14px', color: 'var(--gy-text-soft)', marginBottom: '20px', lineHeight: '1.5', maxWidth: '520px', margin: '0 auto 20px' }}>
+              Descarga gratis nuestra <strong>Plantilla de Flujo de Caja y Separación de Cuentas</strong> en Excel para comenzar a ordenar tus finanzas hoy mismo.
+            </p>
+            {leadSubmitted ? (
+              <div style={{ padding: '12px 18px', borderRadius: '8px', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', fontSize: '14px', fontWeight: 600 }}>
+                ✓ ¡Listo! Te hemos enviado la plantilla a tu correo. Revisa tu bandeja de entrada.
+              </div>
+            ) : (
+              <form onSubmit={handleLeadSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', maxWidth: '460px', margin: '0 auto' }}>
+                <input
+                  type="email"
+                  required
+                  placeholder="Tu correo electrónico"
+                  value={leadEmail}
+                  onChange={(e) => setLeadEmail(e.target.value)}
+                  style={{
+                    flex: '1 1 220px',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(255,255,255,0.15)',
+                    background: 'rgba(255,255,255,0.06)',
+                    color: '#fff',
+                    fontSize: '14px',
+                    outline: 'none'
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="gy-btn gy-btn-primary"
+                  style={{ padding: '10px 20px', fontSize: '14px', fontWeight: 600, borderRadius: '8px' }}
+                >
+                  Descargar Plantilla Gratis
+                </button>
+              </form>
+            )}
+          </Reveal>
         </div>
       </section>
 
