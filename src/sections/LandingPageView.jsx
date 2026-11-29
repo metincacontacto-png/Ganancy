@@ -87,6 +87,16 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
     e.preventDefault();
     if (!leadEmail) return;
     setLeadSubmitted(true);
+    try {
+      const link = document.createElement('a');
+      link.href = '/ganancy_plantilla_modelo.xlsx';
+      link.download = 'ganancy_plantilla_flujo_caja.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Error al iniciar la descarga:', err);
+    }
   };
 
   const getFeatureCta = (id) => {
@@ -340,6 +350,45 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             <span>{getIcon('RefreshCw', 13)} Cancela cuando quieras</span>
             <span>{getIcon('MapPin', 13)} Hecho para PYMEs y profesionales en Chile</span>
           </div>
+        </div>
+
+        {/* HERO DEVICE VISUAL */}
+        <div className="gy-hero-visual-wrap">
+          <Reveal className="gy-device-frame" as="div">
+            {/* Floating feature chips */}
+            <div className="gy-float-chip gy-chip-1">
+              <span className="gy-chip-icon" style={{ background: 'rgba(18, 183, 106, 0.2)', color: '#12b76a' }}>
+                <Icons.CheckCircle2 size={15} />
+              </span>
+              <span>Boleta procesada: <strong>$45.990</strong></span>
+            </div>
+            <div className="gy-float-chip gy-chip-2">
+              <span className="gy-chip-icon" style={{ background: 'rgba(0, 113, 227, 0.2)', color: '#0071e3' }}>
+                <Icons.Bot size={15} />
+              </span>
+              <span>Asesor IA: <strong>Flujo proyectado al día</strong></span>
+            </div>
+            <div className="gy-float-chip gy-chip-3">
+              <span className="gy-chip-icon" style={{ background: 'rgba(255, 149, 0, 0.2)', color: '#ff9500' }}>
+                <Icons.Layers size={15} />
+              </span>
+              <span>Separación: <strong>Personal vs Negocio</strong></span>
+            </div>
+
+            <div className="gy-device-chrome">
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className="gy-device-media">
+              <img
+                src={hero.imageUrl || "/ganancy_concept.png"}
+                alt="Panel Financiero Ganancy"
+                loading="eager"
+                style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '560px', objectFit: 'cover', objectPosition: 'top' }}
+              />
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -717,8 +766,14 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
               Descarga gratis nuestra <strong>Plantilla de Flujo de Caja y Separación de Cuentas</strong> en Excel para comenzar a ordenar tus finanzas hoy mismo.
             </p>
             {leadSubmitted ? (
-              <div style={{ padding: '12px 18px', borderRadius: '8px', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', fontSize: '14px', fontWeight: 600 }}>
-                ✓ ¡Listo! Te hemos enviado la plantilla a tu correo. Revisa tu bandeja de entrada.
+              <div style={{ padding: '16px 20px', borderRadius: '12px', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', fontSize: '14px', fontWeight: 600, textAlign: 'center', maxWidth: '520px', margin: '0 auto' }}>
+                <div style={{ marginBottom: '6px' }}>✓ ¡Descarga iniciada! Revisa tus descargas.</div>
+                <div style={{ fontSize: '12.5px', color: 'rgba(255,255,255,0.7)', fontWeight: 400 }}>
+                  Si la descarga no comenzó automáticamente,{' '}
+                  <a href="/ganancy_plantilla_modelo.xlsx" download="ganancy_plantilla_flujo_caja.xlsx" style={{ color: '#60a5fa', textDecoration: 'underline', fontWeight: 600 }}>
+                    haz clic aquí para descargar el Excel
+                  </a>.
+                </div>
               </div>
             ) : (
               <form onSubmit={handleLeadSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', maxWidth: '460px', margin: '0 auto' }}>
