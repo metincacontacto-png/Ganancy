@@ -1,7 +1,7 @@
 // Default Template Data for GANANCY Landing Page
 export const LANDING_PAGE_DEFAULTS = {
   hero: {
-    badge: "Plataforma Financiera · Negocio + Personal",
+    badge: "Panel Financiero · Negocio + Personal",
     title: "Registra y ordena tu dinero con un asesor de IA",
     desc: "Ganancy es la plataforma financiera que te permite registrar y ordenar tu dinero — personal y de tu negocio — en un solo lugar, con un asesor de IA que te ayuda a tomar mejores decisiones.",
     ctaPrimary: "Probar Demo Gratis",
@@ -22,7 +22,7 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "feat_2",
       title: "Escáner IA de boletas y facturas",
-      desc: "Sube una foto de tu comprobante y la IA lo registra automáticamente. La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.",
+      desc: "Sube una foto de tu comprobante y la IA extrae los datos para tu revisión antes de guardarlos. La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.",
       iconName: "ScanLine"
     },
     {
@@ -53,7 +53,7 @@ export const LANDING_PAGE_DEFAULTS = {
   pricingHeader: {
     title: "Planes de Suscripción Flexibles",
     // TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre
-    subtitle: "Precios de lanzamiento en pesos chilenos (CLP) para los primeros 100 cupos. Cancela cuando quieras sin permanencia."
+    subtitle: "Precios de lanzamiento en pesos chilenos (CLP) para los primeros 100 cupos totales. Cancela cuando quieras sin permanencia."
   },
   plans: [
     {
@@ -98,20 +98,20 @@ export const LANDING_PAGE_DEFAULTS = {
     },
     {
       id: "plan_familiar",
-      name: "Plan Familiar (Multi-Perfil)",
+      name: "Plan Familiar (2 Usuarios)",
       price: 15000,
       originalPrice: 30000,
       yearlyPrice: 150000,
       period: "mes",
       iconName: "Users",
       color: "#ff9500",
-      desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
+      desc: "Dos personas gestionando las finanzas de un mismo panel. Ideal para parejas o socios del hogar.",
       features: [
         "Todo lo del Plan Personal",
-        "Hasta 4 perfiles independientes",
-        "Selector rápido de perfiles",
-        "Vista consolidada familiar en tiempo real",
-        "Privacidad y separación de cuentas entre miembros"
+        "Acceso para 2 personas al mismo panel",
+        "Control colaborativo de ingresos y gastos",
+        "Presupuesto y flujo mensual compartido",
+        "Visión unificada de las cuentas del hogar"
       ],
       popular: false,
       tag: "Parejas y Familias"
@@ -124,7 +124,7 @@ export const LANDING_PAGE_DEFAULTS = {
   faqs: [
     {
       q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
-      a: "Mezclar cuentas (ej: pagar la mercadería del negocio con tu cuenta personal, o comprar el supermercado de tu casa a nombre de la empresa) es catalogado como retiro encubierto o gasto rechazado. En una fiscalización puede ser observado como retiro encubierto o gasto rechazado, con posibles multas y rechazo de créditos de IVA."
+      a: "Mezclar cuentas puede ser observado como retiro encubierto o gasto rechazado en una fiscalización, con posibles multas y rechazo de créditos de IVA."
     },
     {
       q: "¿Cómo funciona el Aislamiento Contable en 1-Click?",

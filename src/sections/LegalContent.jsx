@@ -18,8 +18,8 @@ export function TermsContent() {
       <p><strong>4. Cuentas y Responsabilidad de Datos</strong></p>
       <p>El usuario es responsable de la veracidad de los datos ingresados y de mantener la confidencialidad de sus credenciales. La Inteligencia Artificial asiste en la extracción de datos pero puede presentar imprecisiones; es deber del usuario revisar y validar montos, RUT e IVA antes de confirmar registros.</p>
       
-      <p><strong>5. Facturación y Cobros</strong></p>
-      <p>Los cobros y suscripciones son procesados de forma segura a través de pasarelas de pago y procesadores autorizados (Paddle / pasarelas locales). Los valores se informan de manera transparente en pesos chilenos (CLP) o su equivalente en dólares sin cobros ocultos.</p>
+      <p><strong>5. Facturación, Cobros y Promociones de Lanzamiento</strong></p>
+      <p>Los cobros y suscripciones son procesados de forma segura a través de pasarelas de pago y procesadores autorizados (Paddle / pasarelas locales). Los valores se informan de manera transparente en pesos chilenos (CLP) o su equivalente en dólares sin cobros ocultos. Para los primeros 100 cupos totales registrados durante la etapa de lanzamiento, Ganancy garantiza contractualmente el mantenimiento del valor promocional contratado durante un período ininterrumpido de 12 meses, tras el cual aplicarán las tarifas de lista estándar informadas oportunamente.</p>
     </>
   );
 }

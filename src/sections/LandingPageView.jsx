@@ -175,26 +175,58 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
     }).format(amount) + ' CLP';
   };
 
-  // Forzar precios estrictos en pesos chilenos ($7.000, $10.000, $15.000)
+  // Forzar planes y precios estrictos en pesos chilenos ($7.000, $10.000, $15.000)
   const normalizedPlans = (plans || []).map((plan) => {
     let price = plan.price;
     let originalPrice = plan.originalPrice;
     let yearlyPrice = plan.yearlyPrice;
     const id = plan.id || '';
     const name = (plan.name || '').toLowerCase();
+    let planName = plan.name;
+    let planDesc = plan.desc;
+    let planFeatures = plan.features;
 
     if (id === 'plan_completo' || name.includes('completo') || name.includes('empresa') || name.includes('único') || name.includes('unico')) {
       price = 10000;
       originalPrice = 20000;
       yearlyPrice = 100000;
+      planName = "Plan Completo (Empresa + Personal)";
+      planDesc = "La solución total para separar de verdad tu vida de tu negocio. Organiza tu caja, clasifica tus gastos y consulta a tu asesor de IA.";
+      planFeatures = [
+        "Asesor de IA financiero y de flujo para tu negocio",
+        "Separación contable en 1 clic: aísla los gastos de tu empresa para tu contador",
+        "Vista consolidada unificada: visualiza el total de tu patrimonio uniendo negocio y cuentas personales",
+        "Escáner inteligente de boletas y facturas",
+        "Visor y almacenamiento digital de respaldos",
+        "Gestión visual de activos y categorías",
+        "Simulador de punto de equilibrio y márgenes"
+      ];
     } else if (id === 'plan_familiar' || name.includes('familiar')) {
       price = 15000;
       originalPrice = 30000;
       yearlyPrice = 150000;
+      planName = "Plan Familiar (2 Usuarios)";
+      planDesc = "Dos personas gestionando las finanzas de un mismo panel. Ideal para parejas o socios del hogar.";
+      planFeatures = [
+        "Todo lo del Plan Personal",
+        "Acceso para 2 personas al mismo panel",
+        "Control colaborativo de ingresos y gastos",
+        "Presupuesto y flujo mensual compartido",
+        "Visión unificada de las cuentas del hogar"
+      ];
     } else if (id === 'plan_personal' || name.includes('personal')) {
       price = 7000;
       originalPrice = 14000;
       yearlyPrice = 70000;
+      planName = "Plan Personal";
+      planDesc = "Registra tus gastos, ingresos y deudas personales con el apoyo de un asesor de IA.";
+      planFeatures = [
+        "Asesor de IA para ordenar tus finanzas personales",
+        "Panel financiero personal en tiempo real",
+        "Escáner IA de boletas y facturas",
+        "Flujo mensual y proyecciones de gasto",
+        "Control de deudas y tarjetas de crédito"
+      ];
     } else {
       if (price && price < 100) price = price * 1000;
       if (originalPrice && originalPrice < 100) originalPrice = originalPrice * 1000;
@@ -203,11 +235,32 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
 
     return {
       ...plan,
+      name: planName,
+      desc: planDesc,
+      features: planFeatures,
       price,
       originalPrice,
       yearlyPrice: yearlyPrice || (price ? price * 10 : null)
     };
   });
+
+  const normalizedFaqs = (faqs || []).map((faq) => {
+    if (faq.q?.includes("peligroso") || faq.q?.includes("separar finanzas personales")) {
+      return {
+        q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
+        a: "Mezclar cuentas puede ser observado como retiro encubierto o gasto rechazado en una fiscalización, con posibles multas y rechazo de créditos de IVA."
+      };
+    }
+    if (faq.q?.includes("normativa fiscal") || faq.q?.includes("normativa tributaria") || faq.q?.includes("Visor de documentos") || faq.q?.includes("Visor SII")) {
+      return {
+        q: "¿El Escáner IA y Visor SII cumplen con la normativa fiscal?",
+        a: "Ganancy digitaliza y respalda tus boletas y facturas para que las tengas ordenadas y disponibles. Ganancy no reemplaza a tu contador ni garantiza que el SII acepte tus gastos. La responsabilidad tributaria sigue siendo tuya y de tu asesor."
+      };
+    }
+    return faq;
+  });
+
+  const heroBadge = (hero.badge || '').replace(/Dashboard/gi, 'Panel');
 
   // TODO: confirmar razón social y RUT; deben coincidir con Términos, Privacidad y boletas
   const footerBrand = 'Ganancy es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.';
@@ -349,7 +402,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           {hero.badge && (
             <div className="gy-badge">
               {getIcon('Sparkles', 13, 'var(--gy-amber-light)')}
-              <span>{hero.badge}</span>
+              <span>{heroBadge}</span>
             </div>
           )}
 
@@ -369,7 +422,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </div>
 
           <div className="gy-trust-strip">
-            <span>{getIcon('ShieldCheck', 14)} Encriptación TLS 1.3 / AES-256 (Supabase RLS)</span>
+            <span>{getIcon('ShieldCheck', 14)} Encriptación de datos TLS 1.3 y AES-256</span>
             <span>{getIcon('RefreshCw', 13)} Cancela cuando quieras</span>
             <span>{getIcon('MapPin', 13)} Hecho para PYMEs y profesionales en Chile</span>
           </div>
@@ -404,7 +457,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
               <span />
               <div className="gy-chrome-url">
                 <Icons.Lock size={11} style={{ opacity: 0.6 }} />
-                <span>ganancy.cl/dashboard</span>
+                <span>ganancy.cl/panel</span>
               </div>
             </div>
 
@@ -417,6 +470,9 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
               />
             </div>
           </Reveal>
+          <p style={{ fontSize: '11.5px', color: 'var(--gy-text-soft)', opacity: 0.75, textAlign: 'center', marginTop: '12px' }}>
+            * Captura real del panel de Ganancy con datos de demostración ilustrativa.
+          </p>
         </div>
       </section>
 
@@ -519,9 +575,9 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             <span className="gy-eyebrow">{getIcon('HeartHandshake', 12, 'var(--gy-amber)')} Por qué creamos Ganancy</span>
             <h2>Nacido de la frustración real de emprender en Chile</h2>
             <p style={{ maxWidth: '680px', margin: '0 auto' }}>
-              Vimos a decenas de fundadores y profesionales perder fines de semana enteros cuadrando boletas en Excel,
-              mezclando la tarjeta del negocio con la de la casa y llegando a ciegas a fin de mes. Creamos Ganancy para
-              que ordenar tu dinero tome segundos, con un asesor de IA que te habla en simple y con datos reales de tu caja.
+              Emprender en Chile suele implicar perder fines de semana enteros cuadrando boletas en planillas,
+              mezclando la tarjeta del negocio con la personal y llegando con dudas a fin de mes. Creamos Ganancy
+              para ordenar ese dinero de forma simple, con un asesor de IA que te ayuda a tener claridad sobre tu flujo de caja.
             </p>
           </Reveal>
 
@@ -628,7 +684,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
                       <div className="gy-price-row" style={{ marginBottom: '2px' }}>
                         <span className="gy-price-old">{formatMoney(activeOriginalPrice)}</span>
                         {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}
-                        <span className="gy-price-badge">LANZAMIENTO · 100 CUPOS</span>
+                        <span className="gy-price-badge">LANZAMIENTO · 100 CUPOS TOTALES</span>
                       </div>
                     )}
                     <div className="gy-price-row">
@@ -686,7 +742,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             </div>
             {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}
             <p style={{ marginTop: '12px', fontSize: '12px', color: 'var(--gy-text-faint)', maxWidth: '640px', margin: '12px auto 0' }}>
-              * Precios promocionales de lanzamiento garantizados durante los primeros 12 meses para los primeros 100 cupos registrados. Posterior a ese período, aplica precio de lista regular.
+              * Precios promocionales de lanzamiento garantizados durante los primeros 12 meses para los primeros 100 cupos totales registrados (entre todos los planes). Posterior a ese período, aplica precio de lista regular.
             </p>
           </div>
         </div>
@@ -704,7 +760,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </Reveal>
 
           <div className="gy-faq-list">
-            {faqs.map((faq, index) => (
+            {normalizedFaqs.map((faq, index) => (
               <Reveal key={index} delay={index * 60} className={`gy-faq-item ${activeFaq === index ? 'is-open' : ''}`}>
                 <button
                   className="gy-faq-trigger"

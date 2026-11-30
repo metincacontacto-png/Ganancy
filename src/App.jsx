@@ -263,41 +263,60 @@ export default function App() {
         });
       }
       
-      // Ensure plan_familiar exists
-      if (!data.plans.some(p => p.id === 'plan_familiar')) {
-        data.plans.push({
-          id: "plan_familiar",
-          name: "Plan Familiar (Multi-Perfil)",
-          price: 15000,
-          originalPrice: 30000,
-          period: "mes",
-          iconName: "Users",
-          color: "#ff9500",
-          desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
-          features: [
-            "Todo lo del Plan Personal",
-            "👥 Hasta 4 perfiles familiares independientes",
-            "🔄 Cambio rápido de perfil desde la cabecera",
-            "📊 Vista consolidada familiar en tiempo real",
-            "🔒 Privacidad y separación de cuentas entre miembros"
-          ],
-          popular: false,
-          tag: "Parejas y Familias"
-        });
+      // Ensure plan_familiar exists or update existing
+      const familiarIdx = data.plans.findIndex(p => p.id === 'plan_familiar');
+      const familiarData = {
+        id: "plan_familiar",
+        name: "Plan Familiar (2 Usuarios)",
+        price: 15000,
+        originalPrice: 30000,
+        period: "mes",
+        iconName: "Users",
+        color: "#ff9500",
+        desc: "Dos personas gestionando las finanzas de un mismo panel. Ideal para parejas o socios del hogar.",
+        features: [
+          "Todo lo del Plan Personal",
+          "Acceso para 2 personas al mismo panel",
+          "Control colaborativo de ingresos y gastos",
+          "Presupuesto y flujo mensual compartido",
+          "Visión unificada de las cuentas del hogar"
+        ],
+        popular: false,
+        tag: "Parejas y Familias"
+      };
+
+      if (familiarIdx === -1) {
+        data.plans.push(familiarData);
+      } else {
+        data.plans[familiarIdx] = { ...data.plans[familiarIdx], ...familiarData };
       }
       
-      if (data.plans.length !== originalCount) {
-        modified = true;
+      // Update plan_completo features if present
+      const completoIdx = data.plans.findIndex(p => p.id === 'plan_completo');
+      if (completoIdx !== -1) {
+        data.plans[completoIdx].features = [
+          "Asesor de IA financiero y de flujo para tu negocio",
+          "Separación contable en 1 clic: aísla los gastos de tu empresa para tu contador",
+          "Vista consolidada unificada: visualiza el total de tu patrimonio uniendo negocio y cuentas personales",
+          "Escáner inteligente de boletas y facturas",
+          "Visor y almacenamiento digital de respaldos",
+          "Gestión visual de activos y categorías",
+          "Simulador de punto de equilibrio y márgenes"
+        ];
       }
-    }
-
-    if (data.hero && data.hero.title === "Detén la mezcla de dinero que frena el crecimiento de tu negocio") {
-      data.hero.title = "Ganancy Organiza y controla tus finanzas.";
       modified = true;
     }
 
-    if (data.hero && data.hero.ctaPrimary !== "Probar Demo Gratis") {
-      data.hero.ctaPrimary = "Probar Demo Gratis";
+    if (data.hero) {
+      if (data.hero.title === "Detén la mezcla de dinero que frena el crecimiento de tu negocio") {
+        data.hero.title = "Ganancy Organiza y controla tus finanzas.";
+      }
+      if (data.hero.badge) {
+        data.hero.badge = data.hero.badge.replace(/Dashboard/gi, 'Panel');
+      }
+      if (data.hero.ctaPrimary !== "Probar Demo Gratis") {
+        data.hero.ctaPrimary = "Probar Demo Gratis";
+      }
       modified = true;
     }
 
@@ -312,7 +331,7 @@ export default function App() {
         if (faq.q?.includes("peligroso mezclar") || faq.q?.includes("separar finanzas personales")) {
           return {
             q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
-            a: "Mezclar cuentas (ej: pagar la mercadería del negocio con tu cuenta personal, o comprar el supermercado de tu casa a nombre de la empresa) es catalogado como retiro encubierto o gasto rechazado. En una fiscalización puede ser observado como retiro encubierto o gasto rechazado, con posibles multas y rechazo de créditos de IVA."
+            a: "Mezclar cuentas puede ser observado como retiro encubierto o gasto rechazado en una fiscalización, con posibles multas y rechazo de créditos de IVA."
           };
         }
         return faq;
@@ -2604,7 +2623,7 @@ export default function App() {
               <h3 style={{ color: 'var(--text-primary)', marginBottom: '12px' }}>🔒 Sección Exclusiva del Plan Completo</h3>
               <p style={{ fontSize: '14px', lineHeight: '1.6', marginBottom: '24px' }}>
                 La gestión detallada de Activos no está disponible en el Plan Personal. 
-                Actualiza tu cuenta para habilitar el Inventario de Activos Productivos y Pasivos Comerciales con reclasificación drag-and-drop.
+                Actualiza tu cuenta para habilitar el Inventario de Activos Productivos y Pasivos Comerciales con reclasificación visual e interactiva.
               </p>
               <button 
                 onClick={() => {

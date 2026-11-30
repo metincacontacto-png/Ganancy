@@ -136,20 +136,20 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
     },
     {
       id: "plan_familiar",
-      name: "Plan Familiar (Multi-Perfil)",
+      name: "Plan Familiar (2 Usuarios)",
       price: 15000,
       originalPrice: 30000,
       paddlePriceId: import.meta.env.VITE_PADDLE_PRICE_ID_PLAN_FAMILIAR,
       icon: Users,
       color: "#ff9500",
       target: "Parejas y Familias",
-      desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
+      desc: "Dos personas gestionando las finanzas de un mismo panel. Ideal para parejas o socios del hogar.",
       features: [
         "Todo lo del Plan Personal",
-        "👥 Hasta 4 perfiles familiares independientes",
-        "🔄 Cambio rápido de perfil desde la cabecera",
-        "📊 Vista consolidada familiar en tiempo real",
-        "🔒 Privacidad y separación de cuentas entre miembros"
+        "👥 Acceso para 2 personas al mismo panel",
+        "🔄 Control colaborativo de ingresos y gastos",
+        "📊 Presupuesto y flujo mensual compartido",
+        "🏠 Visión unificada de las cuentas del hogar"
       ],
       popular: false
     }
@@ -482,9 +482,11 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                 <span style={{ fontSize: '10.5px', color: 'var(--text-tertiary, #64748b)', textTransform: 'uppercase', fontWeight: 600 }}>Plan Actual</span>
                 <span style={{ fontSize: '13.5px', color: 'var(--accent, #0a84ff)', fontWeight: 700 }}>
                   {currentUser.subscription_status === 'plan_personal' 
-                    ? 'Plan Personal (Legacy)' 
+                    ? 'Plan Personal' 
                     : currentUser.subscription_status === 'plan_completo' 
-                    ? 'Plan Único (Personal + Negocio)' 
+                    ? 'Plan Completo (Empresa + Personal)' 
+                    : currentUser.subscription_status === 'plan_familiar'
+                    ? 'Plan Familiar (2 Usuarios)'
                     : currentUser.subscription_status === 'trial' 
                     ? 'Periodo de Prueba' 
                     : 'Demo Local'}
