@@ -74,6 +74,114 @@ const STEPS = [
   }
 ];
 
+function HeroPlatformPreview() {
+  return (
+    <div className="gy-mockup-inner">
+      {/* Top App Bar inside Mockup */}
+      <div className="gy-mockup-topbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <img src="/ganancy_logo_light.png" alt="Ganancy" style={{ height: '22px', width: 'auto', display: 'block' }} />
+          <div className="gy-mockup-pill-badge">
+            <span className="gy-mockup-dot-green" />
+            <span>Perfil Negocio · SpA</span>
+          </div>
+        </div>
+        <div className="gy-mockup-top-nav">
+          <span className="is-active">Panel Principal</span>
+          <span>Flujo Mensual</span>
+          <span>Comprobantes</span>
+          <span className="gy-mockup-ai-tab">
+            <Icons.Bot size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />
+            Asesor IA Activo
+          </span>
+        </div>
+      </div>
+
+      {/* KPI Cards Row */}
+      <div className="gy-mockup-kpi-grid">
+        <div className="gy-mockup-kpi-card">
+          <div className="gy-kpi-label">Disponible en Caja</div>
+          <div className="gy-kpi-value">$18.450.000 <span className="gy-kpi-unit">CLP</span></div>
+          <div className="gy-kpi-delta positive">▲ +12.4% vs mes anterior</div>
+        </div>
+        <div className="gy-mockup-kpi-card">
+          <div className="gy-kpi-label">Ingresos Registrados</div>
+          <div className="gy-kpi-value">$12.800.000 <span className="gy-kpi-unit">CLP</span></div>
+          <div className="gy-kpi-sub">Boletas y facturas al día</div>
+        </div>
+        <div className="gy-mockup-kpi-card">
+          <div className="gy-kpi-label">Gastos Empresa</div>
+          <div className="gy-kpi-value">$4.350.000 <span className="gy-kpi-unit">CLP</span></div>
+          <div className="gy-kpi-sub">100% clasificado contable</div>
+        </div>
+      </div>
+
+      {/* Chart & Insights Row */}
+      <div className="gy-mockup-body-grid">
+        <div className="gy-mockup-chart-card">
+          <div className="gy-chart-head">
+            <div>
+              <div className="gy-chart-title">Flujo de Caja Proyectado</div>
+              <div className="gy-chart-subtitle">Proyección automática a 6 meses con Inteligencia Artificial</div>
+            </div>
+            <span className="gy-chart-tag">En tiempo real</span>
+          </div>
+          <div className="gy-chart-svg-wrap">
+            <svg viewBox="0 0 540 140" className="gy-chart-svg" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="gyCashGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#00c8ff" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#0071e3" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 0,115 C 90,105 130,85 210,95 C 290,105 340,55 420,35 C 470,25 510,15 540,10 L 540,140 L 0,140 Z"
+                fill="url(#gyCashGrad)"
+              />
+              <path
+                d="M 0,115 C 90,105 130,85 210,95 C 290,105 340,55 420,35 C 470,25 510,15 540,10"
+                fill="none"
+                stroke="#00c8ff"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <circle cx="420" cy="35" r="5" fill="#ffffff" stroke="#0071e3" strokeWidth="3" />
+            </svg>
+            <div className="gy-chart-x-axis">
+              <span>Ene</span>
+              <span>Feb</span>
+              <span>Mar</span>
+              <span>Abr</span>
+              <span>May</span>
+              <span>Jun (Proy.)</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="gy-mockup-ai-card">
+          <div className="gy-ai-badge">
+            <Icons.Bot size={15} />
+            <span>Asesor Financiero IA</span>
+          </div>
+          <div className="gy-ai-message">
+            &quot;Tu flujo proyectado cubre holgadamente el IVA y las remuneraciones del mes. Margen de reinversión: 22%.&quot;
+          </div>
+          <div className="gy-ai-task-list">
+            <div className="gy-ai-task-item">
+              <Icons.CheckCircle2 size={13} color="#12b76a" />
+              <span>18 comprobantes registrados hoy</span>
+            </div>
+            <div className="gy-ai-task-item">
+              <Icons.ShieldCheck size={13} color="#00c8ff" />
+              <span>Separación contable verificada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LandingPageView({ onEnterLogin, landingPageData }) {
   const [activeFaq, setActiveFaq] = useState(null);
   const [activeLegalModal, setActiveLegalModal] = useState(null);
@@ -389,15 +497,42 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </div>
         </div>
 
-        {/* HERO SHOWCASE VISUAL */}
+        {/* HERO DEVICE VISUAL WITH BULLETS & OFFICIAL LOGO */}
         <div className="gy-hero-visual-wrap">
-          <Reveal className="gy-hero-showcase" as="div">
-            <img
-              src={hero.imageUrl || "/ganancy_og.jpg"}
-              alt="Panel Financiero Ganancy"
-              loading="eager"
-              className="gy-hero-showcase-img"
-            />
+          <Reveal className="gy-device-frame" as="div">
+            {/* Floating feature chips (bullets) */}
+            <div className="gy-float-chip gy-chip-1">
+              <span className="gy-chip-icon" style={{ background: 'rgba(18, 183, 106, 0.2)', color: '#12b76a' }}>
+                <Icons.CheckCircle2 size={15} />
+              </span>
+              <span>Boleta procesada: <strong>$45.990</strong></span>
+            </div>
+            <div className="gy-float-chip gy-chip-2">
+              <span className="gy-chip-icon" style={{ background: 'rgba(0, 113, 227, 0.2)', color: '#0071e3' }}>
+                <Icons.Bot size={15} />
+              </span>
+              <span>Asesor IA: <strong>Flujo proyectado al día</strong></span>
+            </div>
+            <div className="gy-float-chip gy-chip-3">
+              <span className="gy-chip-icon" style={{ background: 'rgba(255, 149, 0, 0.2)', color: '#ff9500' }}>
+                <Icons.Layers size={15} />
+              </span>
+              <span>Separación: <strong>Personal vs Negocio</strong></span>
+            </div>
+
+            <div className="gy-device-chrome">
+              <span />
+              <span />
+              <span />
+              <div className="gy-chrome-url">
+                <Icons.Lock size={11} style={{ opacity: 0.6 }} />
+                <span>ganancy.cl/dashboard</span>
+              </div>
+            </div>
+
+            <div className="gy-device-media">
+              <HeroPlatformPreview />
+            </div>
           </Reveal>
         </div>
       </section>
