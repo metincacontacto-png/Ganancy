@@ -260,7 +260,7 @@ export default function LoginView({ onLogin, onBack }) {
             alt="GANANCY" 
             style={{ height: '36px', width: 'auto', display: 'block', marginBottom: '12px' }} 
           />
-          <p className="login-subtitle">Dashboard Financiero — Un producto de GANIMIDES</p>
+          <p className="login-subtitle">Dashboard Financiero — Un producto de LINKI GROUP SpA</p>
         </div>
 
         {/* Warning Banner if Supabase is not configured yet */}

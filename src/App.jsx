@@ -2806,7 +2806,7 @@ export default function App() {
           marginTop: 'auto',
           textAlign: 'center'
         }}>
-          <span>&copy; {new Date().getFullYear()} GANIMIDES. Todos los derechos reservados. Diseñado bajo estándares Apple.</span>
+          <span>&copy; {new Date().getFullYear()} Ganancy. Todos los derechos reservados. Un producto de LINKI GROUP SpA</span>
         </footer>
       </div>
     );
@@ -3461,7 +3461,7 @@ export default function App() {
         </div>
 
         <div>
-          <span>&copy; {new Date().getFullYear()} GANIMIDES. Todos los derechos reservados. Diseñado bajo estándares Apple.</span>
+          <span>&copy; {new Date().getFullYear()} Ganancy. Todos los derechos reservados. Un producto de LINKI GROUP SpA</span>
         </div>
       </footer>
 
