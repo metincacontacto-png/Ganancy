@@ -254,8 +254,8 @@ export default function App() {
             "Vista Consolidada Unificada en Tiempo Real",
             "📷 Escáner Inteligente OCR de boletas y facturas",
             "📦 Visor Tributario y almacenamiento para el SII",
-            "🛠️ Gestor de Activos y Categorías con drag-and-drop",
-            "🤖 Asesor Contable y CFO Inteligente IA de Élite completo",
+            "🛠️ Gestor de activos y categorías con arrastrar y soltar",
+            "🤖 Asesor contable y CFO con IA",
             "Simulador de punto de equilibrio y márgenes"
           ],
           popular: true,
@@ -275,9 +275,9 @@ export default function App() {
           color: "#ff9500",
           desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
           features: [
-            "Todo lo del Plan Único",
+            "Todo lo del Plan Personal",
             "👥 Hasta 4 perfiles familiares independientes",
-            "🔄 Switcher rápido de perfiles en la cabecera",
+            "🔄 Cambio rápido de perfil desde la cabecera",
             "📊 Vista consolidada familiar en tiempo real",
             "🔒 Privacidad y separación de cuentas entre miembros"
           ],
@@ -293,6 +293,30 @@ export default function App() {
 
     if (data.hero && data.hero.title === "Detén la mezcla de dinero que frena el crecimiento de tu negocio") {
       data.hero.title = "Ganancy Organiza y controla tus finanzas.";
+      modified = true;
+    }
+
+    if (data.hero && data.hero.ctaPrimary !== "Probar Demo Gratis") {
+      data.hero.ctaPrimary = "Probar Demo Gratis";
+      modified = true;
+    }
+
+    if (data.faqs && Array.isArray(data.faqs)) {
+      data.faqs = data.faqs.map(faq => {
+        if (faq.q?.includes("normativa fiscal") || faq.q?.includes("normativa tributaria") || faq.q?.includes("Visor de documentos") || faq.q?.includes("Visor SII")) {
+          return {
+            q: "¿El Escáner IA y Visor SII cumplen con la normativa fiscal?",
+            a: "Ganancy digitaliza y respalda tus boletas y facturas para que las tengas ordenadas y disponibles. Ganancy no reemplaza a tu contador ni garantiza que el SII acepte tus gastos. La responsabilidad tributaria sigue siendo tuya y de tu asesor."
+          };
+        }
+        if (faq.q?.includes("peligroso mezclar") || faq.q?.includes("separar finanzas personales")) {
+          return {
+            q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
+            a: "Mezclar cuentas (ej: pagar la mercadería del negocio con tu cuenta personal, o comprar el supermercado de tu casa a nombre de la empresa) es catalogado como retiro encubierto o gasto rechazado. En una fiscalización puede ser observado como retiro encubierto o gasto rechazado, con posibles multas y rechazo de créditos de IVA."
+          };
+        }
+        return faq;
+      });
       modified = true;
     }
 

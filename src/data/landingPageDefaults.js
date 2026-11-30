@@ -4,7 +4,7 @@ export const LANDING_PAGE_DEFAULTS = {
     badge: "Plataforma Financiera · Negocio + Personal",
     title: "Registra y ordena tu dinero con un asesor de IA",
     desc: "Ganancy es la plataforma financiera que te permite registrar y ordenar tu dinero — personal y de tu negocio — en un solo lugar, con un asesor de IA que te ayuda a tomar mejores decisiones.",
-    ctaPrimary: "Comenzar Gratis",
+    ctaPrimary: "Probar Demo Gratis",
     ctaSecondary: "Ver Planes",
     imageUrl: "/ganancy_og.jpg"
   },
@@ -22,7 +22,7 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "feat_2",
       title: "Escáner IA de boletas y facturas",
-      desc: "Sube una foto de tu comprobante y la IA lo registra automáticamente.",
+      desc: "Sube una foto de tu comprobante y la IA lo registra automáticamente. La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.",
       iconName: "ScanLine"
     },
     {
@@ -52,6 +52,7 @@ export const LANDING_PAGE_DEFAULTS = {
   ],
   pricingHeader: {
     title: "Planes de Suscripción Flexibles",
+    // TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre
     subtitle: "Precios de lanzamiento en pesos chilenos (CLP) para los primeros 100 cupos. Cancela cuando quieras sin permanencia."
   },
   plans: [
@@ -106,7 +107,7 @@ export const LANDING_PAGE_DEFAULTS = {
       color: "#ff9500",
       desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
       features: [
-        "Todo lo del Plan Completo",
+        "Todo lo del Plan Personal",
         "Hasta 4 perfiles independientes",
         "Selector rápido de perfiles",
         "Vista consolidada familiar en tiempo real",
@@ -122,16 +123,16 @@ export const LANDING_PAGE_DEFAULTS = {
   },
   faqs: [
     {
-      q: "¿Por qué es importante separar finanzas personales de las del negocio?",
-      a: "Mezclar cuentas dificulta saber la rentabilidad real de tu empresa, complica la contabilidad mensual y puede originar contingencias tributarias como gastos rechazados. Separar todo desde el inicio da orden y tranquilidad."
+      q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
+      a: "Mezclar cuentas (ej: pagar la mercadería del negocio con tu cuenta personal, o comprar el supermercado de tu casa a nombre de la empresa) es catalogado como retiro encubierto o gasto rechazado. En una fiscalización puede ser observado como retiro encubierto o gasto rechazado, con posibles multas y rechazo de créditos de IVA."
     },
     {
       q: "¿Cómo funciona el Aislamiento Contable en 1-Click?",
       a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para revisarlos con tu contador, o bien activar la 'Vista Consolidada'."
     },
     {
-      q: "¿El Escáner IA y Visor de documentos reemplazan la contabilidad oficial o al SII?",
-      a: "No. El Escáner IA te ayuda a digitalizar, categorizar y almacenar tus respaldos de compras y ventas de forma ordenada para facilitar tu gestión y la revisión con tu contador. Ganancy es una herramienta de organización y control financiero interno; no reemplaza la asesoría tributaria profesional ni certifica gastos ante el SII."
+      q: "¿El Escáner IA y Visor SII cumplen con la normativa fiscal?",
+      a: "Ganancy digitaliza y respalda tus boletas y facturas para que las tengas ordenadas y disponibles. Ganancy no reemplaza a tu contador ni garantiza que el SII acepte tus gastos. La responsabilidad tributaria sigue siendo tuya y de tu asesor."
     },
     {
       q: "¿La Inteligencia Artificial puede cometer errores en la lectura de comprobantes?",
@@ -143,6 +144,7 @@ export const LANDING_PAGE_DEFAULTS = {
     }
   ],
   footer: {
+    // TODO: confirmar razón social y RUT; deben coincidir con Términos, Privacidad y boletas
     brandText: "Ganancy es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.",
     copyright: "© 2026 Ganancy. Todos los derechos reservados. Un producto de LINKI GROUP SpA"
   }

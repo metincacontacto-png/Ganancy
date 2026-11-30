@@ -3072,6 +3072,9 @@ He procesado tu consulta y analizado tus números integrados.
                   Confirmar y Guardar ($)
                 </button>
               </div>
+              <p style={{ margin: '8px 0 0', fontSize: '11.5px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: '1.4' }}>
+                La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.
+              </p>
             </form>
           </div>
         </div>

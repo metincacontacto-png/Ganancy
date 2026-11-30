@@ -209,6 +209,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
     };
   });
 
+  // TODO: confirmar razón social y RUT; deben coincidir con Términos, Privacidad y boletas
   const footerBrand = 'Ganancy es un producto de LINKI GROUP SpA — El software de control de caja y finanzas para PYMEs y profesionales.';
   const footerCopyright = '© 2026 Ganancy. Todos los derechos reservados. Un producto de LINKI GROUP SpA';
 
@@ -357,8 +358,9 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           <p className="gy-hero-desc">{hero.desc}</p>
 
           <div className="gy-hero-actions">
+            {/* TODO: confirmar que la demo existe antes de publicar */}
             <button onClick={onEnterLogin} className="gy-btn gy-btn-lg gy-btn-primary">
-              <span>{hero.ctaPrimary}</span>
+              <span>Probar Demo Gratis</span>
               {getIcon('ArrowRight', 18)}
             </button>
             <a href="#pricing" className="gy-btn gy-btn-lg gy-btn-secondary">
@@ -409,7 +411,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             <div className="gy-device-media">
               <img
                 src="/ganancy_dashboard_real.png"
-                alt="Dashboard Financiero Ganancy"
+                alt="Panel Financiero Ganancy"
                 loading="eager"
                 style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '10px' }}
               />
@@ -459,6 +461,11 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
                 <div className="gy-bento-icon">{getIcon(feat.iconName, 21, bentoIconColor(idx))}</div>
                 <h3>{feat.title}</h3>
                 <p>{feat.desc}</p>
+                {feat.id === 'feat_2' && (
+                  <div style={{ fontSize: '11.5px', color: 'var(--gy-text-soft)', margin: '6px 0', lineHeight: '1.4' }}>
+                    La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.
+                  </div>
+                )}
                 <button onClick={onEnterLogin} className="gy-bento-link">
                   {getFeatureCta(feat.id)} {getIcon('ArrowRight', 14)}
                 </button>
@@ -518,97 +525,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
             </p>
           </Reveal>
 
-          {/* CASOS DE LA BETA */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '20px',
-            marginTop: '40px'
-          }}>
-            <Reveal delay={0} className="gy-card" style={{
-              padding: '28px 24px',
-              borderRadius: '16px',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between'
-            }}>
-              <div>
-                <div style={{ color: 'var(--gy-amber, #ffb340)', fontSize: '15px', marginBottom: '12px' }}>
-                  ★★★★★
-                </div>
-                <p style={{ fontSize: '14.5px', color: 'var(--gy-text)', lineHeight: '1.6', fontStyle: 'italic', margin: '0 0 20px' }}>
-                  &ldquo;Dejé de mezclar los gastos del negocio con los de mi casa. El escáner de boletas y la vista separada me ahorran unas 4 horas al mes antes de mandarle todo a mi contador.&rdquo;
-                </p>
-              </div>
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(0,113,227,0.2)', color: '#6fb4ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>
-                  MV
-                </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--gy-text)' }}>Matías V.</div>
-                  <div style={{ fontSize: '12px', color: 'var(--gy-text-soft)' }}>Agencia de Servicios · Santiago</div>
-                </div>
-              </div>
-            </Reveal>
-
-            <Reveal delay={100} className="gy-card" style={{
-              padding: '28px 24px',
-              borderRadius: '16px',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between'
-            }}>
-              <div>
-                <div style={{ color: 'var(--gy-amber, #ffb340)', fontSize: '15px', marginBottom: '12px' }}>
-                  ★★★★★
-                </div>
-                <p style={{ fontSize: '14.5px', color: 'var(--gy-text)', lineHeight: '1.6', fontStyle: 'italic', margin: '0 0 20px' }}>
-                  &ldquo;Por fin sé exactamente cuánto dinero tendré disponible el próximo mes. El asesor de IA me ayudó a entender mi flujo sin tener que lidiar con fórmulas de Excel complicadas.&rdquo;
-                </p>
-              </div>
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(16,185,129,0.2)', color: '#34d399', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>
-                  CR
-                </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--gy-text)' }}>Camila R.</div>
-                  <div style={{ fontSize: '12px', color: 'var(--gy-text-soft)' }}>Consultora Independiente · Viña del Mar</div>
-                </div>
-              </div>
-            </Reveal>
-
-            <Reveal delay={200} className="gy-card" style={{
-              padding: '28px 24px',
-              borderRadius: '16px',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between'
-            }}>
-              <div>
-                <div style={{ color: 'var(--gy-amber, #ffb340)', fontSize: '15px', marginBottom: '12px' }}>
-                  ★★★★★
-                </div>
-                <p style={{ fontSize: '14.5px', color: 'var(--gy-text)', lineHeight: '1.6', fontStyle: 'italic', margin: '0 0 20px' }}>
-                  &ldquo;Subir una boleta sacándole una foto con el teléfono y que registre el monto e IVA al instante resolvió el 90% del desorden que siempre postergaba en mi local.&rdquo;
-                </p>
-              </div>
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,149,0,0.2)', color: '#ffb340', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>
-                  FT
-                </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--gy-text)' }}>Felipe T.</div>
-                  <div style={{ fontSize: '12px', color: 'var(--gy-text-soft)' }}>Comercio & PYME · Puerto Varas</div>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+          {/* TODO: reactivar sólo con testimonios verificados y autorizados */}
 
           {/* RESPALDO FUNDADOR / EQUIPO */}
           <Reveal delay={150} style={{
@@ -627,6 +544,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ color: '#6fb4ff' }}>{getIcon('ShieldCheck', 16)}</span>
+              {/* TODO: confirmar razón social y RUT; deben coincidir con Términos, Privacidad y boletas */}
               <span>Desarrollado y respaldado en Chile por <strong>LINKI GROUP SpA</strong> · RUT 78.333.254-K</span>
             </div>
             <div>
@@ -709,7 +627,8 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
                     {activeOriginalPrice && (
                       <div className="gy-price-row" style={{ marginBottom: '2px' }}>
                         <span className="gy-price-old">{formatMoney(activeOriginalPrice)}</span>
-                        <span className="gy-price-badge">Lanzamiento · 100 cupos</span>
+                        {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}
+                        <span className="gy-price-badge">LANZAMIENTO · 100 CUPOS</span>
                       </div>
                     )}
                     <div className="gy-price-row">
@@ -765,6 +684,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
                 ⚡ Mercado Pago & MACH
               </span>
             </div>
+            {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}
             <p style={{ marginTop: '12px', fontSize: '12px', color: 'var(--gy-text-faint)', maxWidth: '640px', margin: '12px auto 0' }}>
               * Precios promocionales de lanzamiento garantizados durante los primeros 12 meses para los primeros 100 cupos registrados. Posterior a ese período, aplica precio de lista regular.
             </p>
@@ -811,10 +731,11 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
         <div className="gy-sheen" />
         <div className="gy-container">
           <h2>Tu dinero, finalmente <em className="gy-em">bajo control</em></h2>
-          <p>Prueba Ganancy gratis y separa tus finanzas personales de tu negocio hoy mismo.</p>
+          <p>Separa tus finanzas personales de tu negocio hoy mismo.</p>
           <div className="gy-hero-actions">
+            {/* TODO: confirmar que la demo existe antes de publicar */}
             <button onClick={onEnterLogin} className="gy-btn gy-btn-lg gy-btn-primary">
-              <span>{hero.ctaPrimary}</span>
+              <span>Probar Demo Gratis</span>
               {getIcon('ArrowRight', 18)}
             </button>
             <a href="#pricing" className="gy-btn gy-btn-lg gy-btn-ghost-dark">

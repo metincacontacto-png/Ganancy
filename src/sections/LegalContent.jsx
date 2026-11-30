@@ -1,6 +1,7 @@
 // Contenido legal compartido entre el modal de la landing (LandingPageView) y las
 // páginas standalone (/terminos, /privacidad, /reembolsos) con marco normativo de Chile.
 // Titularidad y operación legal: LINKI GROUP SpA.
+// TODO: confirmar razón social y RUT; deben coincidir con Términos, Privacidad y boletas
 
 export function TermsContent() {
   return (

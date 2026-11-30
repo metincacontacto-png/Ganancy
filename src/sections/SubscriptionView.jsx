@@ -102,7 +102,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       target: "Uso Personal",
       desc: "Controla tus gastos, ingresos y deudas personales con IA. Ideal si todavía no necesitas separar tu negocio.",
       features: [
-        "Dashboard financiero personal en tiempo real",
+        "Panel financiero personal en tiempo real",
         "Escáner IA de boletas y facturas",
         "Flujo mensual y proyecciones de gasto",
         "Control de deudas y tarjetas",
@@ -128,8 +128,8 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
         "Vista Consolidada Unificada en Tiempo Real",
         "📷 Escáner Inteligente OCR de boletas y facturas",
         "Visor Tributario y almacenamiento para el SII",
-        "Gestor de Activos y Categorías con drag-and-drop",
-        "Asesor Contable y CFO Inteligente IA de Élite completo",
+        "Gestor de activos y categorías con arrastrar y soltar",
+        "Asesor contable y CFO con IA",
         "Simulador de punto de equilibrio y márgenes"
       ],
       popular: true
@@ -145,9 +145,9 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       target: "Parejas y Familias",
       desc: "Administra las finanzas de tu hogar de forma colaborativa. Crea perfiles independientes para cada miembro y visualiza el presupuesto familiar consolidado.",
       features: [
-        "Todo lo del Plan Único",
+        "Todo lo del Plan Personal",
         "👥 Hasta 4 perfiles familiares independientes",
-        "🔄 Switcher rápido de perfiles en la cabecera",
+        "🔄 Cambio rápido de perfil desde la cabecera",
         "📊 Vista consolidada familiar en tiempo real",
         "🔒 Privacidad y separación de cuentas entre miembros"
       ],
@@ -786,7 +786,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
               textDecoration: 'underline'
             }}
           >
-            Volver al Dashboard Financiero
+            Volver al Panel Financiero
           </button>
         </div>
       )}
@@ -863,7 +863,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                   alignItems: 'center',
                   gap: '8px'
                 }}>
-                  <Loader className="spin-icon" size={12} /> Redireccionando al Dashboard...
+                  <Loader className="spin-icon" size={12} /> Redireccionando al Panel...
                 </div>
               </div>
             ) : paddleSyncing ? (
