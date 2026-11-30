@@ -239,9 +239,9 @@ export default function App() {
       if (!data.plans.some(p => p.id === 'plan_completo')) {
         data.plans.unshift({
           id: "plan_completo",
-          name: "Plan Único (Personal + Negocio)",
-          price: 9990,
-          originalPrice: 24990,
+          name: "Plan Completo (Empresa + Personal)",
+          price: 10000,
+          originalPrice: 20000,
           period: "mes",
           iconName: "Briefcase",
           color: "#0a84ff",
@@ -268,8 +268,8 @@ export default function App() {
         data.plans.push({
           id: "plan_familiar",
           name: "Plan Familiar (Multi-Perfil)",
-          price: 14990,
-          originalPrice: 29990,
+          price: 15000,
+          originalPrice: 30000,
           period: "mes",
           iconName: "Users",
           color: "#ff9500",
