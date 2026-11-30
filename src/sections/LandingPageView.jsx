@@ -377,7 +377,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
       {/* HEADER */}
       <header className={`gy-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="gy-container gy-header-row">
-          <img src={logoUrl || (scrolled ? '/ganancy_logo_light.png' : '/ganancy_logo_dark.png')} alt="GANANCY" className="gy-logo" />
+          <img src="/ganancy_logo_light.png" alt="GANANCY" className="gy-logo" />
 
           <div className="gy-header-right">
             <nav className="gy-nav">
