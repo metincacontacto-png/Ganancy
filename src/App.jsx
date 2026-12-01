@@ -320,6 +320,41 @@ export default function App() {
       modified = true;
     }
 
+    if (data.features && Array.isArray(data.features)) {
+      data.features = data.features.map(feat => {
+        const id = feat.id || '';
+        const rawTitle = (feat.title || '').replace(/Dashboard/gi, 'Panel');
+        const rawDesc = (feat.desc || '').replace(/Dashboard/gi, 'Panel');
+        if (id === 'feat_1' || /dashboard|panel en tiempo real/i.test(rawTitle)) {
+          return { ...feat, title: 'Panel en tiempo real', desc: rawDesc };
+        }
+        if (id === 'feat_2' || /escáner|escaner|boleta/i.test(rawTitle)) {
+          return {
+            ...feat,
+            title: 'Escáner IA de boletas y facturas',
+            desc: 'Sube una foto de tu comprobante y la IA extrae montos, RUT e IVA para que los revises antes de confirmar.'
+          };
+        }
+        if (id === 'feat_4' || /importa|cartola|planilla|excel|pdf/i.test(rawTitle)) {
+          return {
+            ...feat,
+            title: 'Importación de planillas Excel',
+            desc: 'Sube tus planillas Excel (.xlsx) y Ganancy procesa tus movimientos. Importación automática de cartolas PDF: próximamente.'
+          };
+        }
+        return { ...feat, title: rawTitle, desc: rawDesc };
+      });
+      modified = true;
+    }
+
+    if (data.faqsHeader && data.faqsHeader.subtitle) {
+      data.faqsHeader.subtitle = data.faqsHeader.subtitle
+        .replace(/es vital para la salud tributaria de tu empresa/gi, 'es importante para el orden financiero de tu empresa')
+        .replace(/es vital para/gi, 'es importante para')
+        .replace(/\bvital\b/gi, 'importante');
+      modified = true;
+    }
+
     if (data.faqs && Array.isArray(data.faqs)) {
       data.faqs = data.faqs.map(faq => {
         if (faq.q?.includes("normativa fiscal") || faq.q?.includes("normativa tributaria") || faq.q?.includes("Visor de documentos") || faq.q?.includes("Visor SII")) {
@@ -332,6 +367,12 @@ export default function App() {
           return {
             q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
             a: "Mezclar cuentas puede ser observado como retiro encubierto o gasto rechazado en una fiscalización, con posibles multas y rechazo de créditos de IVA."
+          };
+        }
+        if (faq.q?.includes("Aislamiento") || faq.a?.includes("presentárselos") || faq.a?.includes("revisarlos con tu contador")) {
+          return {
+            ...faq,
+            a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para entregárselos a tu contador, o bien activar la 'Vista Consolidada'."
           };
         }
         return faq;
@@ -2773,11 +2814,136 @@ export default function App() {
     );
   }
 
+  const handleEnterDemo = () => {
+    const demoAssets = {
+      total: 4250000,
+      categories: [
+        {
+          id: "equipos",
+          name: "Equipos tecnológicos",
+          total: 2450000,
+          items: [
+            { name: "Notebook Oficina (Ejemplo)", value: 1450000, context: "empresa" },
+            { name: "Monitor y Periféricos (Ejemplo)", value: 450000, context: "empresa" },
+            { name: "Teléfono Personal (Ejemplo)", value: 550000, context: "personal" }
+          ]
+        },
+        {
+          id: "muebles",
+          name: "Mobiliario y Oficina",
+          total: 800000,
+          items: [
+            { name: "Escritorios y Sillas (Ejemplo)", value: 800000, context: "empresa" }
+          ]
+        },
+        {
+          id: "liquidez",
+          name: "Cuentas y Caja",
+          total: 1000000,
+          items: [
+            { name: "Saldo Cuenta Empresa (Ejemplo)", value: 650000, context: "empresa" },
+            { name: "Fondo de Reserva Personal (Ejemplo)", value: 350000, context: "personal" }
+          ]
+        }
+      ]
+    };
+
+    const demoDebts = [
+      {
+        id: "demo_debt_1",
+        name: "Crédito Capital de Trabajo (Ejemplo)",
+        total: 2400000,
+        totalOriginal: 2400000,
+        interes: 0,
+        cuotaActual: 6,
+        cuotasTotales: 24,
+        montoMensual: 100000,
+        prepago: 1800000,
+        completed: false,
+        tipo: "fija",
+        context: "empresa",
+        cuotas: Array.from({ length: 24 }, (_, i) => i < 6),
+        fechaVencimiento: "",
+        details: "Crédito PYME de ejemplo en 24 cuotas mensuales."
+      },
+      {
+        id: "demo_debt_2",
+        name: "Tarjeta de Crédito Personal (Ejemplo)",
+        total: 480000,
+        totalOriginal: 480000,
+        interes: 0,
+        cuotaActual: 2,
+        cuotasTotales: 6,
+        montoMensual: 80000,
+        prepago: 320000,
+        completed: false,
+        tipo: "fija",
+        context: "personal",
+        cuotas: Array.from({ length: 6 }, (_, i) => i < 2),
+        fechaVencimiento: "",
+        details: "Compra en cuotas de ejemplo."
+      }
+    ];
+
+    const demoFlows = [
+      { month: "Ene 2026", q: "Q1 2026", ingresos: 3100000, egresos: 2150000, balance: 950000 },
+      { month: "Feb 2026", q: "Q1 2026", ingresos: 3450000, egresos: 2280000, balance: 1170000 },
+      { month: "Mar 2026", q: "Q1 2026", ingresos: 3820000, egresos: 2410000, balance: 1410000 },
+      { month: "Abr 2026", q: "Q2 2026", ingresos: 4100000, egresos: 2590000, balance: 1510000 }
+    ];
+
+    const demoMonthlyDetails = {
+      "Abr 2026": {
+        ingresos: [
+          { id: "demo_inc_1", name: "Servicios Cliente A (Ejemplo)", value: 1850000, paid: true, isVariable: false, context: "empresa", dueDate: "2026-04-05" },
+          { id: "demo_inc_2", name: "Servicios Cliente B (Ejemplo)", value: 1250000, paid: true, isVariable: false, context: "empresa", dueDate: "2026-04-10" },
+          { id: "demo_inc_3", name: "Sueldo / Retiro Personal (Ejemplo)", value: 1000000, paid: false, isVariable: false, context: "personal", dueDate: "2026-04-28" }
+        ],
+        egresos: [
+          { id: "demo_exp_1", name: "Arriendo Oficina (Ejemplo)", value: 550000, paid: true, isVariable: false, context: "empresa", dueDate: "2026-04-05" },
+          { id: "demo_exp_2", name: "Proveedores e Insumos (Ejemplo)", value: 640000, paid: true, isVariable: true, context: "empresa", dueDate: "2026-04-12" },
+          { id: "demo_exp_3", name: "Honorarios Contador (Ejemplo)", value: 90000, paid: true, isVariable: false, context: "empresa", dueDate: "2026-04-15" },
+          { id: "demo_exp_4", name: "Arriendo Hogar (Ejemplo)", value: 620000, paid: true, isVariable: false, context: "personal", dueDate: "2026-04-05" },
+          { id: "demo_exp_5", name: "Supermercado y Servicios (Ejemplo)", value: 390000, paid: false, isVariable: true, context: "personal", dueDate: "2026-04-20" }
+        ]
+      }
+    };
+
+    setAssetsState(demoAssets);
+    setDebtsState(adjustDebtsPaidInstallments(demoDebts));
+    setIngresosVariablesState([
+      { id: "demo_var_inc_1", name: "Venta Puntual (Ejemplo)", value: 420000, context: "empresa" },
+      { id: "demo_var_inc_2", name: "Asesoría Extra (Ejemplo)", value: 280000, context: "empresa" }
+    ]);
+    setEgresosVariablesState([
+      { id: "demo_var_exp_1", name: "Insumos Operacionales (Ejemplo)", value: 310000, context: "empresa" },
+      { id: "demo_var_exp_2", name: "Gastos del Hogar (Ejemplo)", value: 260000, context: "personal" }
+    ]);
+    setHistoricalFlowsState(demoFlows);
+    setMonthlyDetailsState(demoMonthlyDetails);
+    setActiveTab("dashboard");
+    setCurrentContext("consolidado");
+    setCurrentUser({
+      email: "demo@ganancy.cl",
+      displayName: "Demo Interactiva",
+      avatarInitials: "DM",
+      photoURL: null,
+      subscription_status: "plan_completo",
+      provider: "local_demo"
+    });
+  };
+
   if (!currentUser) {
     if (showLogin) {
       return <LoginView onLogin={setCurrentUser} onBack={() => setShowLogin(false)} />;
     }
-    return <LandingPageView onEnterLogin={() => setShowLogin(true)} landingPageData={landingPageData} />;
+    return (
+      <LandingPageView
+        onEnterLogin={() => setShowLogin(true)}
+        onEnterDemo={handleEnterDemo}
+        landingPageData={landingPageData}
+      />
+    );
   }
 
   // Paywall check: If not 'active', not 'trial', and doesn't match custom plans, lock user out
@@ -2858,6 +3024,63 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="app-container">
+      {currentUser?.provider === 'local_demo' && (
+        <div style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          padding: '10px 16px',
+          marginBottom: '12px',
+          borderRadius: '10px',
+          background: 'rgba(10, 132, 255, 0.12)',
+          border: '1px solid rgba(10, 132, 255, 0.35)',
+          fontSize: '13px',
+          color: 'var(--text-primary)'
+        }}>
+          <span>
+            <strong>Modo Demo Interactivo:</strong> Estás probando Ganancy con datos ficticios de ejemplo. Los cambios se guardan solo en tu navegador.
+          </span>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              onClick={() => {
+                setCurrentUser(null);
+                setShowLogin(true);
+              }}
+              style={{
+                background: 'var(--accent, #0a84ff)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '6px 12px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Crear cuenta / Iniciar sesión
+            </button>
+            <button
+              onClick={() => {
+                setCurrentUser(null);
+                setShowLogin(false);
+              }}
+              style={{
+                background: 'transparent',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '8px',
+                padding: '6px 10px',
+                fontSize: '12.5px',
+                cursor: 'pointer'
+              }}
+            >
+              Volver al inicio
+            </button>
+          </div>
+        </div>
+      )}
       {/* Header (Cleaned up: No Reset button) */}
       {/* Header (Cleaned up: No Reset button) */}
       <header style={{ 

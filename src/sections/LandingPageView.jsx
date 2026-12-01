@@ -58,13 +58,13 @@ const STEPS = [
     num: '01',
     iconName: 'ScanLine',
     title: 'Registra en segundos',
-    desc: 'Escanea una boleta con la IA o importa tu cartola y Excel. Ganancy hace el trabajo pesado por ti.'
+    desc: 'Escanea una boleta con IA para revisar sus datos o importa tus planillas Excel (PDF próximamente).'
   },
   {
     num: '02',
     iconName: 'Layers',
     title: 'Ganancy lo organiza',
-    desc: 'Separa automáticamente lo personal de lo del negocio, calcula IVA y categoriza cada movimiento.'
+    desc: 'Separa lo personal de lo del negocio, calcula IVA y categoriza cada movimiento en tu panel.'
   },
   {
     num: '03',
@@ -74,7 +74,7 @@ const STEPS = [
   }
 ];
 
-export default function LandingPageView({ onEnterLogin, landingPageData }) {
+export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPageData }) {
   const [activeFaq, setActiveFaq] = useState(null);
   const [activeLegalModal, setActiveLegalModal] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -244,11 +244,55 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
     };
   });
 
+  const normalizedFeatures = (features || []).map((feat) => {
+    const id = feat.id || '';
+    const rawTitle = (feat.title || '').replace(/Dashboard/gi, 'Panel');
+    const rawDesc = (feat.desc || '').replace(/Dashboard/gi, 'Panel');
+
+    if (id === 'feat_1' || /dashboard|panel en tiempo real/i.test(rawTitle)) {
+      return {
+        ...feat,
+        title: 'Panel en tiempo real',
+        desc: rawDesc || 'Ve tus activos, pasivos, ingresos y egresos actualizados en un solo lugar.'
+      };
+    }
+    if (id === 'feat_2' || /escáner|escaner|boleta/i.test(rawTitle)) {
+      return {
+        ...feat,
+        title: 'Escáner IA de boletas y facturas',
+        desc: 'Sube una foto de tu comprobante y la IA extrae montos, RUT e IVA para que los revises antes de confirmar.'
+      };
+    }
+    if (id === 'feat_4' || /importa|cartola|planilla|excel|pdf/i.test(rawTitle)) {
+      return {
+        ...feat,
+        title: 'Importación de planillas Excel',
+        desc: 'Sube tus planillas Excel (.xlsx) y Ganancy procesa tus movimientos. Importación automática de cartolas PDF: próximamente.'
+      };
+    }
+    return {
+      ...feat,
+      title: rawTitle,
+      desc: rawDesc
+    };
+  });
+
+  const normalizedFaqsSubtitle = (faqsHeader.subtitle || '')
+    .replace(/es vital para la salud tributaria de tu empresa/gi, 'es importante para el orden financiero de tu empresa')
+    .replace(/es vital para/gi, 'es importante para')
+    .replace(/\bvital\b/gi, 'importante');
+
   const normalizedFaqs = (faqs || []).map((faq) => {
     if (faq.q?.includes("peligroso") || faq.q?.includes("separar finanzas personales")) {
       return {
         q: "¿Por qué es peligroso mezclar finanzas personales con las de la empresa?",
         a: "Mezclar cuentas puede ser observado como retiro encubierto o gasto rechazado en una fiscalización, con posibles multas y rechazo de créditos de IVA."
+      };
+    }
+    if (faq.q?.includes("Aislamiento") || faq.a?.includes("presentárselos") || faq.a?.includes("revisarlos con tu contador")) {
+      return {
+        ...faq,
+        a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para entregárselos a tu contador, o bien activar la 'Vista Consolidada'."
       };
     }
     if (faq.q?.includes("normativa fiscal") || faq.q?.includes("normativa tributaria") || faq.q?.includes("Visor de documentos") || faq.q?.includes("Visor SII")) {
@@ -411,8 +455,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           <p className="gy-hero-desc">{hero.desc}</p>
 
           <div className="gy-hero-actions">
-            {/* TODO: confirmar que la demo existe antes de publicar */}
-            <button onClick={onEnterLogin} className="gy-btn gy-btn-lg gy-btn-primary">
+            <button onClick={onEnterDemo || onEnterLogin} className="gy-btn gy-btn-lg gy-btn-primary">
               <span>Probar Demo Gratis</span>
               {getIcon('ArrowRight', 18)}
             </button>
@@ -422,6 +465,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </div>
 
           <div className="gy-trust-strip">
+            {/* TODO: confirmar con equipo técnico vigencia si cambia proveedor de hosting/BD (verificado TLS 1.3 en Cloudflare + AES-256 en Supabase/AWS) */}
             <span>{getIcon('ShieldCheck', 14)} Encriptación de datos TLS 1.3 y AES-256</span>
             <span>{getIcon('RefreshCw', 13)} Cancela cuando quieras</span>
             <span>{getIcon('MapPin', 13)} Hecho para PYMEs y profesionales en Chile</span>
@@ -502,7 +546,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           </Reveal>
 
           <div className="gy-bento">
-            {features.map((feat, idx) => (
+            {normalizedFeatures.map((feat, idx) => (
               <Reveal
                 key={feat.id}
                 delay={(idx % 3) * 80}
@@ -522,7 +566,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
                     La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.
                   </div>
                 )}
-                <button onClick={onEnterLogin} className="gy-bento-link">
+                <button onClick={onEnterDemo || onEnterLogin} className="gy-bento-link">
                   {getFeatureCta(feat.id)} {getIcon('ArrowRight', 14)}
                 </button>
               </Reveal>
@@ -756,7 +800,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           <Reveal className="gy-section-head">
             <span className="gy-eyebrow">{getIcon('Sparkles', 12, 'var(--gy-amber)')} Dudas frecuentes</span>
             <h2>{faqsHeader.title}</h2>
-            <p>{faqsHeader.subtitle}</p>
+            <p>{normalizedFaqsSubtitle}</p>
           </Reveal>
 
           <div className="gy-faq-list">
@@ -789,8 +833,7 @@ export default function LandingPageView({ onEnterLogin, landingPageData }) {
           <h2>Tu dinero, finalmente <em className="gy-em">bajo control</em></h2>
           <p>Separa tus finanzas personales de tu negocio hoy mismo.</p>
           <div className="gy-hero-actions">
-            {/* TODO: confirmar que la demo existe antes de publicar */}
-            <button onClick={onEnterLogin} className="gy-btn gy-btn-lg gy-btn-primary">
+            <button onClick={onEnterDemo || onEnterLogin} className="gy-btn gy-btn-lg gy-btn-primary">
               <span>Probar Demo Gratis</span>
               {getIcon('ArrowRight', 18)}
             </button>

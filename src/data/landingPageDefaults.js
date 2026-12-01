@@ -22,7 +22,7 @@ export const LANDING_PAGE_DEFAULTS = {
     {
       id: "feat_2",
       title: "Escáner IA de boletas y facturas",
-      desc: "Sube una foto de tu comprobante y la IA extrae los datos para tu revisión antes de guardarlos. La IA extrae montos, RUT e IVA automáticamente. Revisa los datos antes de confirmar.",
+      desc: "Sube una foto de tu comprobante y la IA extrae montos, RUT e IVA para que los revises antes de confirmar.",
       iconName: "ScanLine"
     },
     {
@@ -33,8 +33,8 @@ export const LANDING_PAGE_DEFAULTS = {
     },
     {
       id: "feat_4",
-      title: "Importación de cartolas y planillas",
-      desc: "Sube tus estados de cuenta o archivos Excel y Ganancy los procesa.",
+      title: "Importación de planillas Excel",
+      desc: "Sube tus planillas Excel (.xlsx) y Ganancy procesa tus movimientos. Importación automática de cartolas PDF: próximamente.",
       iconName: "FileSpreadsheet"
     },
     {
@@ -119,7 +119,7 @@ export const LANDING_PAGE_DEFAULTS = {
   ],
   faqsHeader: {
     title: "Preguntas Frecuentes",
-    subtitle: "Entiende cómo Ganancy te ayuda a mantener tus finanzas bajo control"
+    subtitle: "Entiende por qué separar tus finanzas es importante para el orden financiero de tu empresa"
   },
   faqs: [
     {
@@ -128,7 +128,7 @@ export const LANDING_PAGE_DEFAULTS = {
     },
     {
       q: "¿Cómo funciona el Aislamiento Contable en 1-Click?",
-      a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para revisarlos con tu contador, o bien activar la 'Vista Consolidada'."
+      a: "Nuestra plataforma te permite ingresar tus transacciones y etiquetarlas al instante como 'Negocio' o 'Personal'. Con el selector superior de contexto, puedes aislar por completo tus balances de empresa para entregárselos a tu contador, o bien activar la 'Vista Consolidada'."
     },
     {
       q: "¿El Escáner IA y Visor SII cumplen con la normativa fiscal?",
