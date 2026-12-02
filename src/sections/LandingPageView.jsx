@@ -463,12 +463,9 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
               {hero.ctaSecondary}
             </a>
           </div>
-          <p style={{ fontSize: '12.5px', color: 'var(--gy-text-soft)', margin: '10px 0 0', opacity: 0.85 }}>
-            Acceso inmediato al panel interactivo de prueba · Sin registro ni tarjeta
-          </p>
 
           <div className="gy-trust-strip">
-            {/* TODO: confirmar con equipo técnico vigencia si cambia proveedor de hosting/BD (verificado TLS 1.3 en Cloudflare + AES-256 en Supabase/AWS) */}
+            {/* TODO: confirmar con equipo técnico antes de publicar */}
             <span>{getIcon('ShieldCheck', 14)} Encriptación de datos TLS 1.3 y AES-256</span>
             <span>{getIcon('RefreshCw', 13)} Cancela cuando quieras</span>
             <span>{getIcon('MapPin', 13)} Hecho para PYMEs y profesionales en Chile</span>
@@ -774,9 +771,10 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
             })}
           </div>
 
+          {/* TODO: confirmar con Dek */}
           <div className="gy-guarantee-row">
             {getIcon('ShieldCheck', 16, 'var(--gy-blue)')}
-            Garantía de devolución de 14 días · Cancela cuando quieras, sin contratos forzosos
+            Garantía de satisfacción de 14 días corridos desde la contratación · Sin permanencias forzosas (solicitud por correo a contacto@ganancy.cl)
           </div>
 
           <div style={{ marginTop: '28px', textAlign: 'center' }}>
@@ -813,6 +811,7 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
             <p>{normalizedFaqsSubtitle}</p>
           </Reveal>
 
+          {/* TODO: confirmar que la pestaña existe antes de publicar (FAQ de cambio/cancelación en 'Mi Suscripción') */}
           <div className="gy-faq-list">
             {normalizedFaqs.map((faq, index) => (
               <Reveal key={index} delay={index * 60} className={`gy-faq-item ${activeFaq === index ? 'is-open' : ''}`}>

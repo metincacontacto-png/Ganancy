@@ -18,8 +18,12 @@ export function TermsContent() {
       <p><strong>4. Cuentas y Responsabilidad de Datos</strong></p>
       <p>El usuario es responsable de la veracidad de los datos ingresados y de mantener la confidencialidad de sus credenciales. La Inteligencia Artificial asiste en la extracción de datos pero puede presentar imprecisiones; es deber del usuario revisar y validar montos, RUT e IVA antes de confirmar registros.</p>
       
-      <p><strong>5. Facturación, Cobros y Promociones de Lanzamiento</strong></p>
-      <p>Los cobros y suscripciones son procesados de forma segura a través de pasarelas de pago y procesadores autorizados (Paddle / pasarelas locales). Los valores se informan de manera transparente en pesos chilenos (CLP) o su equivalente en dólares sin cobros ocultos. Para los primeros 100 cupos totales registrados durante la etapa de lanzamiento, Ganancy garantiza contractualmente el mantenimiento del valor promocional contratado durante un período ininterrumpido de 12 meses, tras el cual aplicarán las tarifas de lista estándar informadas oportunamente.</p>
+      <p><strong>5. Facturación y Cobros</strong></p>
+      <p>Los cobros y suscripciones son procesados de forma segura a través de pasarelas de pago y procesadores autorizados (Paddle / pasarelas locales). Los valores se informan de manera transparente en pesos chilenos (CLP) o su equivalente en dólares sin cobros ocultos.</p>
+
+      {/* TODO: validar con abogado antes de publicar */}
+      <p><strong>6. Precio de lanzamiento (Borrador)</strong></p>
+      <p>Precio de lanzamiento. Los primeros 100 cupos totales registrados entre todos los planes mantienen el precio de lanzamiento durante 12 meses desde su registro. Vencido ese período, se aplica el precio de lista vigente, informado con anticipación.</p>
     </>
   );
 }
@@ -31,6 +35,7 @@ export function PrivacyContent() {
       <p>En cumplimiento con la <strong>Ley N° 19.628 sobre Protección de la Vida Privada</strong> de la República de Chile, resguardamos la confidencialidad y seguridad de todos los datos personales y financieros que usted ingresa en Ganancy.</p>
       
       <p><strong>2. Arquitectura de Seguridad y Almacenamiento</strong></p>
+      {/* TODO: confirmar con equipo técnico antes de publicar */}
       <p>Toda la información se transmite cifrada mediante protocolo <strong>TLS 1.3</strong> y se almacena en bases de datos PostgreSQL protegidas con <strong>encriptación en reposo AES-256</strong> en infraestructura de nube segura (Supabase / AWS). Cada usuario cuenta con aislamiento estricto de registros mediante políticas de seguridad a nivel de fila (<strong>Row Level Security - RLS</strong>), impidiendo el acceso cruzado entre cuentas.</p>
       
       <p><strong>3. Privacidad Absoluta de tus Datos</strong></p>

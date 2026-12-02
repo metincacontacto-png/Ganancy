@@ -139,6 +139,7 @@ export const LANDING_PAGE_DEFAULTS = {
       a: "Sí. Los modelos de Inteligencia Artificial leen automáticamente los documentos, pero pueden presentarse imprecisiones en la detección de RUT, montos o IVA según la calidad de la imagen. Por seguridad, siempre debes revisar y confirmar los datos antes de guardarlos."
     },
     {
+      // TODO: confirmar que la pestaña existe antes de publicar
       q: "¿Cómo puedo cambiar de plan de suscripción en el futuro?",
       a: "Puedes subir de categoría, bajar de plan o cancelar tu suscripción en cualquier momento y de forma inmediata desde la pestaña 'Mi Suscripción' en tu panel de control, sin contratos forzosos ni cargos ocultos."
     }
