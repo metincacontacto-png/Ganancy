@@ -86,7 +86,7 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
       case 'feat_1': return 'Ver mi panel';
       case 'feat_2': return 'Escanear comprobante';
       case 'feat_3': return 'Proyectar mi flujo';
-      case 'feat_4': return 'Importar cartola';
+      case 'feat_4': return 'Importar Excel';
       case 'feat_5': return 'Organizar mis deudas';
       case 'feat_6': return 'Separar mis finanzas';
       default: return 'Comenzar gratis';
@@ -463,6 +463,9 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
               {hero.ctaSecondary}
             </a>
           </div>
+          <p style={{ fontSize: '12.5px', color: 'var(--gy-text-soft)', margin: '10px 0 0', opacity: 0.85 }}>
+            Acceso inmediato al panel interactivo de prueba · Sin registro ni tarjeta
+          </p>
 
           <div className="gy-trust-strip">
             {/* TODO: confirmar con equipo técnico vigencia si cambia proveedor de hosting/BD (verificado TLS 1.3 en Cloudflare + AES-256 en Supabase/AWS) */}
@@ -475,18 +478,18 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
         {/* HERO DEVICE VISUAL WITH BULLETS & OFFICIAL LOGO */}
         <div className="gy-hero-visual-wrap">
           <Reveal className="gy-device-frame" as="div">
-            {/* Floating feature chips (bullets) */}
+            {/* Floating feature chips (bullets de ejemplo) */}
             <div className="gy-float-chip gy-chip-1">
               <span className="gy-chip-icon" style={{ background: 'rgba(18, 183, 106, 0.2)', color: '#12b76a' }}>
                 <Icons.CheckCircle2 size={15} />
               </span>
-              <span>Boleta procesada: <strong>$45.990</strong></span>
+              <span>Ejemplo · Boleta: <strong>$45.990</strong></span>
             </div>
             <div className="gy-float-chip gy-chip-2">
               <span className="gy-chip-icon" style={{ background: 'rgba(0, 113, 227, 0.2)', color: '#0071e3' }}>
                 <Icons.Bot size={15} />
               </span>
-              <span>Asesor IA: <strong>Flujo proyectado al día</strong></span>
+              <span>Ejemplo · Asesor IA: <strong>Flujo al día</strong></span>
             </div>
             <div className="gy-float-chip gy-chip-3">
               <span className="gy-chip-icon" style={{ background: 'rgba(255, 149, 0, 0.2)', color: '#ff9500' }}>
@@ -508,14 +511,14 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
             <div className="gy-device-media">
               <img
                 src="/ganancy_dashboard_real.png"
-                alt="Panel Financiero Ganancy"
+                alt="Panel con datos de demostración de Ganancy"
                 loading="eager"
                 style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '10px' }}
               />
             </div>
           </Reveal>
-          <p style={{ fontSize: '11.5px', color: 'var(--gy-text-soft)', opacity: 0.75, textAlign: 'center', marginTop: '12px' }}>
-            * Captura real del panel de Ganancy con datos de demostración ilustrativa.
+          <p style={{ fontSize: '11.5px', color: 'var(--gy-text-soft)', opacity: 0.8, textAlign: 'center', marginTop: '12px' }}>
+            Panel con datos de demostración (ejemplo).
           </p>
         </div>
       </section>
@@ -707,6 +710,14 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
             </button>
           </div>
 
+          {/* AVISO ÚNICO DE CUPOS DE LANZAMIENTO */}
+          {/* TODO: confirmar fecha de cierre de los 100 cupos totales */}
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '28px' }}>
+            <span className="gy-price-badge" style={{ padding: '7px 16px', fontSize: '12.5px', fontWeight: 700, letterSpacing: '0.03em' }}>
+              LANZAMIENTO · 100 CUPOS TOTALES ENTRE TODOS LOS PLANES
+            </span>
+          </div>
+
           <div className="gy-pricing-grid">
             {normalizedPlans.map((plan, idx) => {
               const isYearly = billingCycle === 'yearly';
@@ -727,8 +738,7 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
                     {activeOriginalPrice && (
                       <div className="gy-price-row" style={{ marginBottom: '2px' }}>
                         <span className="gy-price-old">{formatMoney(activeOriginalPrice)}</span>
-                        {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}
-                        <span className="gy-price-badge">LANZAMIENTO · 100 CUPOS TOTALES</span>
+                        <span className="gy-price-badge">Precio lanzamiento</span>
                       </div>
                     )}
                     <div className="gy-price-row">
