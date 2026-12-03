@@ -1,10 +1,32 @@
+import { useEffect } from 'react';
 import { LEGAL_PAGES } from './LegalContent';
 
-// Página standalone con URL propia (/terminos, /privacidad, /reembolsos) para que
-// Paddle pueda visitarla directamente durante la aprobación de dominio — el modal
-// de LandingPageView no sirve para eso porque no tiene una URL navegable.
+// Página standalone con URL propia (/terminos, /privacidad, /reembolsos).
+// Mientras los textos legales están en revisión, bloquea la indexación con noindex, nofollow
+// (complementado con X-Robots-Tag en functions/_middleware.js).
 export default function LegalPageView({ page }) {
   const entry = LEGAL_PAGES[page];
+
+  useEffect(() => {
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    const previousContent = robotsMeta ? robotsMeta.getAttribute('content') : null;
+
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', 'noindex, nofollow');
+
+    return () => {
+      if (previousContent !== null) {
+        robotsMeta.setAttribute('content', previousContent);
+      } else {
+        robotsMeta.remove();
+      }
+    };
+  }, [page]);
+
   if (!entry) return null;
   const { title, Content } = entry;
 
@@ -30,7 +52,25 @@ export default function LegalPageView({ page }) {
         >
           ← Volver a Ganancy
         </a>
-        <h1 style={{ fontSize: 'clamp(28px, 5vw, 40px)', margin: '20px 0 32px', lineHeight: 1.15 }}>
+        <div style={{ marginTop: '20px', marginBottom: '12px' }}>
+          <span
+            style={{
+              display: 'inline-block',
+              fontSize: '12px',
+              fontWeight: 600,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              color: '#fbbf24',
+              background: 'rgba(251, 191, 36, 0.12)',
+              border: '1px solid rgba(251, 191, 36, 0.35)',
+              padding: '4px 10px',
+              borderRadius: '999px',
+            }}
+          >
+            En revisión
+          </span>
+        </div>
+        <h1 style={{ fontSize: 'clamp(28px, 5vw, 40px)', margin: '0 0 28px', lineHeight: 1.15 }}>
           {title}
         </h1>
         <div
