@@ -794,7 +794,7 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
             </div>
             {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}
             <p style={{ marginTop: '12px', fontSize: '12px', color: 'var(--gy-text-faint)', maxWidth: '640px', margin: '12px auto 0' }}>
-              * Sujeto a lo establecido en los <a href="/terminos" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos de Servicio, sección 6</a>.
+              Sujeto a los <a href="/terminos" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos de Servicio</a>.
             </p>
           </div>
         </div>
