@@ -1054,7 +1054,7 @@ Tu nivel de pasivos actual asciende a **${formatMoney(liabilitiesTotal)}**. Tu p
 | **Escenario C: Conservador** (Pagar cuota a cuota) | 44 meses | $0 CLP | $0 CLP (Caja bajo presión continua) |
 
 **Prioridades de Acción por Impacto Financiero:**
-1.  **Liquidación Express:** Paga de inmediato la **TGR Nathy F22 (${formatMoney(270234)})** y la **Deuda Pato (${formatMoney(625000)})** por ser compromisos de pago único. Esto reduce tu exposición y número de acreedores al instante.
+1.  **Liquidación Express:** Prioriza saldar primero tus compromisos de pago único de menor monto para reducir tu exposición y número de acreedores al instante.
 2.  ${hasBEPrepago ? `**Amortización Estratégica:** Tienes disponible un prepago del Crédito Consumo BE por **${formatMoney(outstandingBE.prepago)}**. Recomiendo fuertemente amortizar este monto si cuentas con liquidez. Te ahorrará miles en intereses y liberará flujo mensual.` : 'Evalúa el prepago de créditos fijos para mitigar el devengo de tasas de interés mensuales.'}
 3.  **Vencimiento Natural:** En octubre de 2026 culminará la cuota del iPhone, liberando de forma automática **${formatMoney(74741)} mensuales** que deben ser inyectados directamente al fondo de caja corporativo.`;
           }
@@ -1118,7 +1118,7 @@ Analicemos escenarios de optimización de precios para ver cómo impacta directa
 | **Escenario B: Alza del 20% + Paquetización** | **+${formatMoney(incremento20)}** | ~48.2% | **Moderado.** Requiere mejorar la entrega de valor percibido o empaquetar servicios adicionales. |
 
 **Estrategia CFO para Implementar desde Hoy:**
-1.  **Renegociación de Fees de RRSS:** Los fees de Lumine y King Wok suman **$2.800.000**. Aplicar un ajuste del 10% en tu próxima renovación te entregará **$280.000 extras de ganancia pura** mensual al bolsillo directo de la empresa.
+1.  **Renegociación de Tarifas Recurrentes:** Revisa tus contratos de ingresos fijos actuales (${formatMoney(ingresosFijosTotal)}). Aplicar un ajuste del 10% en tu próxima renovación te entregará **${formatMoney(Math.round(ingresosFijosTotal * 0.10))} extras** mensuales de margen directo.
 2.  **Margen de Contribución Mínimo:** Asegúrate de que ningún servicio o venta de producto te entregue menos del **35% de margen neto**. Si un cliente te demanda mucho tiempo operacional por menos de ese margen, está consumiendo tu capacidad de escalar y debe ser despedido o renegociado.`;
           }
         } 
@@ -2539,7 +2539,7 @@ He procesado tu consulta y analizado tus números integrados.
                 <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500 }}>Concepto / Nombre</label>
                 <input
                   type="text"
-                  placeholder="Ej: Servicios Motoemotion"
+                  placeholder="Ej: Servicios Cliente A"
                   value={formName}
                   onChange={e => setFormName(e.target.value)}
                   required

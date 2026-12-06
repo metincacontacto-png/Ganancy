@@ -53,7 +53,7 @@ Tras escanear el documento, he extraído los siguientes indicadores clave para c
 **Hallazgos Estratégicos:**
 1. **Cobros recurrentes:** Se registraron cargos automáticos de deudas por **${formatMoney(119000)}** (Crédito Consumo BE).
 2. **Desvío no presupuestado:** Identifiqué comisiones de mantención de cuenta y seguros asociados por **$18.400** que no figuran en tu tabla de Egresos Fijos. Recomiendo auditarlos de inmediato.
-3. **Flujo de entrada:** Se confirman transferencias de clientes por **$1.800.000** (King Wok) y **$500.000** (Lumine).`;
+3. **Flujo de entrada:** Se confirman transferencias de clientes de ejemplo para contrastar con tus ingresos del mes.`;
           
           onPdfSuccess(file.name, auditReport);
         } else {

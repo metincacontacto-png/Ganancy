@@ -210,7 +210,7 @@ export const initializeDefaultUserData = async (userId) => {
         completed: d.completed,
         details: d.details || "",
         tipo,
-        fecha_vencimiento: d.id === "deuda_pato" ? "2026-06-15" : d.id === "tgr_nathy" ? "2026-07-20" : null,
+        fecha_vencimiento: d.id === "demo_pago_unico_1" ? "2026-06-15" : d.id === "demo_pago_unico_2" ? "2026-07-20" : null,
         cuotas
       };
     });
@@ -245,15 +245,14 @@ export const initializeDefaultUserData = async (userId) => {
 
     // 5. Seed Variable Incomes & Expenses (Hardcoded starting points)
     const varIncomes = [
-      { name: "Servicios Motoemotion", value: 400000 },
-      { name: "Servicios Pancho Papas", value: 350000 },
-      { name: "Desarrollo ICENIT", value: 490000 }
+      { name: "Servicios Cliente A (Ejemplo)", value: 420000 },
+      { name: "Asesoría Comercial (Ejemplo)", value: 350000 },
+      { name: "Proyecto Puntual (Ejemplo)", value: 490000 }
     ];
     const varExpenses = [
-      { name: "Comida / Varios", value: 500000 },
-      { name: "Vacuna Isabella", value: 121000 },
-      { name: "Manutención Pascuala", value: 340000 },
-      { name: "Pañales / Niñera", value: 140000 }
+      { name: "Insumos Operacionales (Ejemplo)", value: 310000 },
+      { name: "Supermercado y Hogar (Ejemplo)", value: 260000 },
+      { name: "Transporte y Combustible (Ejemplo)", value: 140000 }
     ];
 
     const varInserts = [

@@ -177,13 +177,17 @@ export default function App() {
   const [showManageProfilesModal, setShowManageProfilesModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
-  // 8. User Auth State
+  // 8. User Auth State (never auto-restore ephemeral local_demo sessions on root reload)
   const [currentUser, setCurrentUser] = useState(() => {
     const saved = localStorage.getItem('currentUser');
     if (saved) {
       try {
         const u = JSON.parse(saved);
-        if (u && (u.email === 'contacto@ganancy.cl' || u.email === 'metincacontacto@gmail.com')) {
+        if (!u || u.provider === 'local_demo') {
+          localStorage.removeItem('currentUser');
+          return null;
+        }
+        if (u.email === 'contacto@ganancy.cl' || u.email === 'metincacontacto@gmail.com') {
           u.subscription_status = 'plan_completo';
         }
         return u;
@@ -217,9 +221,9 @@ export default function App() {
     localStorage.setItem('active_profile_id', activeProfileId);
   }, [activeProfileId]);
 
-  // Sync currentUser to localStorage automatically
+  // Sync currentUser to localStorage automatically (skip ephemeral local_demo sessions)
   useEffect(() => {
-    if (currentUser) {
+    if (currentUser && currentUser.provider !== 'local_demo') {
       localStorage.setItem('currentUser', JSON.stringify(currentUser));
     } else {
       localStorage.removeItem('currentUser');
@@ -1021,7 +1025,7 @@ export default function App() {
   }, [theme, currentUser]);
 
   useEffect(() => {
-    if (currentUser) {
+    if (currentUser && currentUser.provider !== 'local_demo') {
       const email = currentUser.email;
       if (email === 'contacto@ganancy.cl' || email === 'metincacontacto@gmail.com') {
         if (currentUser.subscription_status !== 'plan_completo') {
@@ -1232,19 +1236,18 @@ export default function App() {
           total: d.total,
           tipo,
           cuotas,
-          fechaVencimiento: d.id === "deuda_pato" ? "2026-06-15" : d.id === "tgr_nathy" ? "2026-07-20" : ""
+          fechaVencimiento: d.id === "demo_pago_unico_1" ? "2026-06-15" : d.id === "demo_pago_unico_2" ? "2026-07-20" : ""
         };
       }));
       setIngresosVariablesState([
-        { id: "var_inc_1", name: "Servicios Motoemotion", value: 400000 },
-        { id: "var_inc_2", name: "Servicios Pancho Papas", value: 350000 },
-        { id: "var_inc_3", name: "Desarrollo ICENIT", value: 490000 }
+        { id: "var_inc_1", name: "Servicios Cliente A (Ejemplo)", value: 420000 },
+        { id: "var_inc_2", name: "Asesoría Comercial (Ejemplo)", value: 350000 },
+        { id: "var_inc_3", name: "Proyecto Puntual (Ejemplo)", value: 490000 }
       ]);
       setEgresosVariablesState([
-        { id: "var_exp_1", name: "Comida / Varios", value: 500000 },
-        { id: "var_exp_2", name: "Vacuna Isabella", value: 121000 },
-        { id: "var_exp_3", name: "Manutención Pascuala", value: 340000 },
-        { id: "var_exp_4", name: "Pañales / Niñera", value: 140000 }
+        { id: "var_exp_1", name: "Insumos Operacionales (Ejemplo)", value: 310000 },
+        { id: "var_exp_2", name: "Supermercado y Hogar (Ejemplo)", value: 260000 },
+        { id: "var_exp_3", name: "Transporte y Combustible (Ejemplo)", value: 140000 }
       ]);
       setHistoricalFlowsState(HISTORICAL_FLOWS);
       
@@ -1297,15 +1300,14 @@ export default function App() {
             return { ...d, totalOriginal: d.total, interes: 0, total: d.total, tipo, cuotas, fechaVencimiento: "" };
           })));
           setIngresosVariablesState([
-            { id: "var_inc_1", name: "Servicios Motoemotion", value: 400000 },
-            { id: "var_inc_2", name: "Servicios Pancho Papas", value: 350000 },
-            { id: "var_inc_3", name: "Desarrollo ICENIT", value: 490000 }
+            { id: "var_inc_1", name: "Servicios Cliente A (Ejemplo)", value: 420000 },
+            { id: "var_inc_2", name: "Asesoría Comercial (Ejemplo)", value: 350000 },
+            { id: "var_inc_3", name: "Proyecto Puntual (Ejemplo)", value: 490000 }
           ]);
           setEgresosVariablesState([
-            { id: "var_exp_1", name: "Comida / Varios", value: 500000 },
-            { id: "var_exp_2", name: "Vacuna Isabella", value: 121000 },
-            { id: "var_exp_3", name: "Manutención Pascuala", value: 340000 },
-            { id: "var_exp_4", name: "Pañales / Niñera", value: 140000 }
+            { id: "var_exp_1", name: "Insumos Operacionales (Ejemplo)", value: 310000 },
+            { id: "var_exp_2", name: "Supermercado y Hogar (Ejemplo)", value: 260000 },
+            { id: "var_exp_3", name: "Transporte y Combustible (Ejemplo)", value: 140000 }
           ]);
           setHistoricalFlowsState(HISTORICAL_FLOWS);
           
