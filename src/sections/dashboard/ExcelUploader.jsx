@@ -47,11 +47,11 @@ export function ExcelUploader({
 
 Tras escanear el documento, he extraído los siguientes indicadores clave para contrastar con tu balance:
 *   **Entidad:** Banco Principal
-*   **Saldo Final Identificado:** ${formatMoney(assetsTotal || 7137698)}
+*   **Saldo Final Identificado:** ${formatMoney(assetsTotal || 4250000)}
 *   **Transacciones conciliadas:** 42 movimientos detectados
 
 **Hallazgos Estratégicos:**
-1. **Cobros recurrentes:** Se registraron cargos automáticos de deudas por **${formatMoney(119000)}** (Crédito Consumo BE).
+1. **Cobros recurrentes:** Se registraron cargos automáticos de deudas por **${formatMoney(100000)}** (Crédito Capital de Trabajo).
 2. **Desvío no presupuestado:** Identifiqué comisiones de mantención de cuenta y seguros asociados por **$18.400** que no figuran en tu tabla de Egresos Fijos. Recomiendo auditarlos de inmediato.
 3. **Flujo de entrada:** Se confirman transferencias de clientes de ejemplo para contrastar con tus ingresos del mes.`;
           

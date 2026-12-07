@@ -22,7 +22,6 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
 
   const [selectedPlan, setSelectedPlan] = useState(null); // { id, name, price }
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [promoCode, setPromoCode] = useState("");
 
   // Clave Maestra (bypass administrativo, no relacionado a Paddle)
   const [isProcessing, setIsProcessing] = useState(false);
@@ -229,7 +228,6 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
     }
     setSelectedPlan(plan);
     setCheckoutOpen(true);
-    setPromoCode("");
     setIsProcessing(false);
     setProcessingStep(0);
     setPaymentSuccess(false);
@@ -250,61 +248,6 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       customData: { user_id: currentUser.id },
       settings: { variant: "one-page" },
     });
-  };
-
-  // Bypass administrativo (no relacionado a Paddle) — activa un plan sin pago
-  // real mediante una clave maestra. El pago real vive en handlePaddleCheckout.
-  const handleMasterKeySubmit = async (e) => {
-    e.preventDefault();
-    setErrorMessage("");
-
-    const isMasterKey = promoCode.trim().toUpperCase() === "GANANCY-MASTER-2026" || promoCode.trim().toUpperCase() === "METINCA-MASTER-2026";
-
-    if (!isMasterKey) {
-      setErrorMessage("Clave Maestra inválida. Para pagar con tarjeta, usa el botón \"Pagar con Paddle\".");
-      return;
-    }
-
-    setIsProcessing(true);
-    setProcessingStep(1); // Connecting
-
-    // Simulate verification of Master Key
-    setTimeout(() => {
-      setProcessingStep(2); // Validating master key
-      setTimeout(() => {
-        setProcessingStep(3); // Upgrading account status
-        setTimeout(async () => {
-          try {
-            if (currentUser && currentUser.provider === 'supabase') {
-              const { error } = await supabase
-                .from('profiles')
-                .update({
-                  subscription_status: selectedPlan.id,
-                  updated_at: new Date().toISOString()
-                })
-                .eq('id', currentUser.id);
-
-              if (error) throw error;
-            }
-
-            setProcessingStep(4);
-            setPaymentSuccess(true);
-            setIsProcessing(false);
-
-            setTimeout(() => {
-              if (onUpdateSubscription) {
-                onUpdateSubscription(selectedPlan.id);
-              }
-              setCheckoutOpen(false);
-            }, 2500);
-          } catch (err) {
-            console.error("Error al actualizar la suscripción con clave maestra:", err);
-            setErrorMessage("Clave maestra válida, pero hubo un error al sincronizar con la nube.");
-            setIsProcessing(false);
-          }
-        }, 1500);
-      }, 1200);
-    }, 1000);
   };
 
   return (
@@ -969,50 +912,6 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                 >
                   <Lock size={16} /> Pagar con Paddle
                 </button>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '20px 0' }}>
-                  <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-                  <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>o</span>
-                  <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-                </div>
-
-                {/* Clave Maestra: bypass administrativo, no relacionado a Paddle */}
-                <form onSubmit={handleMasterKeySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <label style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase' }}>Clave Maestra de Activación</label>
-                  <input
-                    type="text"
-                    placeholder="Escribe tu Clave Maestra para activar gratis"
-                    value={promoCode}
-                    onChange={e => setPromoCode(e.target.value)}
-                    style={{
-                      background: 'var(--bg-primary, #0f172a)',
-                      border: '1px solid var(--border-color, rgba(255,255,255,0.1))',
-                      color: 'var(--text-primary)',
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      fontSize: '14px',
-                      outline: 'none',
-                      letterSpacing: '0.05em'
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={!promoCode.trim()}
-                    style={{
-                      background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      border: '1px solid var(--border-color)',
-                      padding: '10px',
-                      borderRadius: '10px',
-                      cursor: promoCode.trim() ? 'pointer' : 'default',
-                      opacity: promoCode.trim() ? 1 : 0.5,
-                      fontSize: '13px',
-                      fontWeight: '600'
-                    }}
-                  >
-                    Activar con Clave Maestra
-                  </button>
-                </form>
               </div>
             )}
 

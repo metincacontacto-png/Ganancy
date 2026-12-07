@@ -23,15 +23,6 @@ export default function LoginView({ onLogin, onBack }) {
     !import.meta.env.VITE_SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
     !import.meta.env.VITE_SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
 
-  // Quick fill helper for Demo
-  const handleQuickFill = () => {
-    setEmail('contacto@ganancy.cl');
-    setPassword('ganancy2026');
-    setDisplayName('Admin Ganancy');
-    setError('');
-    setSuccessMessage('');
-  };
-
   // Credentials Submission
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -412,13 +403,6 @@ export default function LoginView({ onLogin, onBack }) {
             {isSignUp ? 'Inicia Sesión aquí' : 'Regístrate aquí'}
           </button>
         </div>
-
-        {!isSupabaseConfigured && !isSignUp && (
-          <div className="demo-credentials-prompt" onClick={handleQuickFill}>
-            <span>💡 ¿Probar Demo? Haz clic aquí para autocompletar.</span>
-            <div className="credentials-chip">contacto@ganancy.cl / ganancy2026</div>
-          </div>
-        )}
 
         <div className="divider-container">
           <div className="divider-line"></div>
