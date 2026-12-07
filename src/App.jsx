@@ -465,11 +465,52 @@ export default function App() {
         avatarInitials: profile?.avatar_initials || fallbackName.substring(0, 2).toUpperCase(),
         photoURL: profile?.avatar_url || null,
         subscription_status: profile?.subscription_status || 'trial',
-        paddle_status: profile?.paddle_status || null,
+        mp_preapproval_id: profile?.mp_preapproval_id || null,
+        mp_status: profile?.mp_status || null,
+        mp_billing_cycle: profile?.mp_billing_cycle || 'monthly',
+        mp_next_payment_date: profile?.mp_next_payment_date || null,
         provider: 'supabase'
       };
 
       setCurrentUser(user);
+
+      // Si el usuario vuelve desde el checkout de Mercado Pago (?mp_return=1&preapproval_id=...)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const mpReturn = params.get('mp_return');
+        const preapprovalId = params.get('preapproval_id');
+        if (mpReturn === '1') {
+          if (preapprovalId) {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.access_token) {
+              const syncRes = await fetch('/api/mp-sync-subscription', {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  authorization: `Bearer ${session.access_token}`,
+                },
+                body: JSON.stringify({ preapprovalId }),
+              });
+              const syncData = await syncRes.json().catch(() => ({}));
+              if (syncRes.ok && syncData.subscription_status) {
+                setCurrentUser(prev => prev ? {
+                  ...prev,
+                  subscription_status: syncData.subscription_status,
+                  mp_preapproval_id: syncData.preapproval_id || preapprovalId,
+                  mp_status: syncData.mp_status || prev.mp_status,
+                  mp_billing_cycle: syncData.mp_billing_cycle || prev.mp_billing_cycle,
+                  mp_next_payment_date: syncData.mp_next_payment_date || prev.mp_next_payment_date,
+                } : prev);
+              }
+            }
+          }
+          setSubscriptionSubTab('plan');
+          setActiveTab('suscripcion');
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      } catch (mpErr) {
+        console.warn("No se pudo sincronizar retorno de Mercado Pago:", mpErr);
+      }
     };
 
     // Check current session

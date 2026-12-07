@@ -783,13 +783,13 @@ export default function LandingPageView({ onEnterLogin, onEnterDemo, landingPage
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', alignItems: 'center' }}>
               <span style={{ background: 'rgba(255,255,255,0.06)', padding: '5px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'var(--gy-text-soft)' }}>
-                💳 Webpay Plus / Redcompra
+                ⚡ Mercado Pago Chile
               </span>
               <span style={{ background: 'rgba(255,255,255,0.06)', padding: '5px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'var(--gy-text-soft)' }}>
                 💳 Tarjetas de Débito y Crédito
               </span>
               <span style={{ background: 'rgba(255,255,255,0.06)', padding: '5px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'var(--gy-text-soft)' }}>
-                ⚡ Mercado Pago & MACH
+                💳 Tarjetas Prepago (MACH / Tenpo)
               </span>
             </div>
             {/* TODO: confirmar si 100 cupos son totales o por plan, y fecha de cierre */}

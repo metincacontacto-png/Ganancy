@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { initializePaddle } from '@paddle/paddle-js';
 import { supabase } from '../lib/supabaseClient';
 import {
   Check, ShieldCheck, AlertCircle, X, Loader,
@@ -20,45 +19,21 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [profileError, setProfileError] = useState("");
 
-  const [selectedPlan, setSelectedPlan] = useState(null); // { id, name, price }
+  const [selectedPlan, setSelectedPlan] = useState(null); // { id, name, price, yearlyPrice }
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'yearly'
 
-  // Clave Maestra (bypass administrativo, no relacionado a Paddle)
+  // Mercado Pago Checkout & Cancelación
   const [isProcessing, setIsProcessing] = useState(false);
-  const [processingStep, setProcessingStep] = useState(0);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelSuccess, setCancelSuccess] = useState("");
+  const [cancelError, setCancelError] = useState("");
 
-  // Paddle Checkout
-  const [paddleInstance, setPaddleInstance] = useState(null);
-  const [paddleSyncing, setPaddleSyncing] = useState(false);
-  const [paddleSyncTimedOut, setPaddleSyncTimedOut] = useState(false);
-
+  // Escucha actualizaciones de suscripción vía Supabase Realtime (webhook Mercado Pago)
   React.useEffect(() => {
-    const clientToken = import.meta.env.VITE_PADDLE_CLIENT_TOKEN;
-    const environment = import.meta.env.VITE_PADDLE_ENV;
-    if (!clientToken || !environment) return;
-
-    initializePaddle({
-      token: clientToken,
-      environment,
-      eventCallback: (event) => {
-        if (event.name === 'checkout.completed') {
-          setCheckoutOpen(true);
-          setPaymentSuccess(false);
-          setPaddleSyncTimedOut(false);
-          setPaddleSyncing(true);
-        }
-      },
-    }).then((p) => p && setPaddleInstance(p));
-  }, []);
-
-  // Espera a que el webhook de Paddle sincronice profiles.subscription_status
-  // vía Realtime, en vez de asumir éxito inmediato desde el redirect del checkout.
-  React.useEffect(() => {
-    if (!paddleSyncing || !currentUser?.id || !selectedPlan) return;
-
-    const timeoutId = setTimeout(() => setPaddleSyncTimedOut(true), 30000);
+    if (!currentUser?.id || currentUser?.provider !== 'supabase') return;
 
     const channel = supabase
       .channel(`profile-subscription-${currentUser.id}`)
@@ -71,22 +46,22 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
           filter: `id=eq.${currentUser.id}`,
         },
         (payload) => {
-          if (payload.new?.subscription_status === selectedPlan.id) {
-            clearTimeout(timeoutId);
-            setPaddleSyncing(false);
-            setPaymentSuccess(true);
-            if (onUpdateSubscription) onUpdateSubscription(selectedPlan.id);
-            setTimeout(() => setCheckoutOpen(false), 2500);
+          const nextStatus = payload.new?.subscription_status;
+          if (nextStatus && nextStatus !== currentUser.subscription_status) {
+            if (onUpdateSubscription) onUpdateSubscription(nextStatus);
+            if (checkoutOpen) {
+              setPaymentSuccess(true);
+              setTimeout(() => setCheckoutOpen(false), 2500);
+            }
           }
         },
       )
       .subscribe();
 
     return () => {
-      clearTimeout(timeoutId);
       supabase.removeChannel(channel);
     };
-  }, [paddleSyncing, currentUser?.id, selectedPlan, onUpdateSubscription]);
+  }, [currentUser?.id, currentUser?.provider, currentUser?.subscription_status, checkoutOpen, onUpdateSubscription]);
 
   const formatMoney = (val) => val === null ? "Cotizar" : (formatCLP ? formatCLP(val) : '$' + Math.round(val).toLocaleString('es-CL'));
   const plans = [
@@ -95,7 +70,8 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       name: "Plan Personal",
       price: 7000,
       originalPrice: 14000,
-      paddlePriceId: import.meta.env.VITE_PADDLE_PRICE_ID_PLAN_PERSONAL,
+      yearlyPrice: 70000,
+      originalYearlyPrice: 140000,
       icon: User,
       color: "#0071e3",
       target: "Uso Personal",
@@ -114,19 +90,19 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       name: "Plan Completo (Empresa + Personal)",
       price: 10000,
       originalPrice: 20000,
-      paddlePriceId: import.meta.env.VITE_PADDLE_PRICE_ID_PLAN_COMPLETO,
+      yearlyPrice: 100000,
+      originalYearlyPrice: 200000,
       icon: Briefcase,
       color: "#0a84ff",
       target: "Todo en Uno",
-      desc: "La solución total para separar de verdad tu vida de tu negocio. Controla tu caja, IA y auditoría tributaria en vivo.",
+      desc: "La solución total para separar de verdad tu vida de tu negocio. Controla tu caja, IA y auditoría en vivo.",
       features: [
         "Control de ingresos y egresos personales",
         "Gestión de deudas y cuotas individuales",
-        "Bloqueo absoluto de vistas de Negocio",
         "Separación Contable 1-Click (Vistas Negocio/Personal)",
         "Vista Consolidada Unificada en Tiempo Real",
-        "📷 Escáner Inteligente OCR de boletas y facturas",
-        "Visor Tributario y almacenamiento para el SII",
+        "Escáner Inteligente OCR de boletas y facturas",
+        "Visor y almacenamiento digital de respaldos",
         "Gestor de activos y categorías con arrastrar y soltar",
         "Asesor contable y CFO con IA",
         "Simulador de punto de equilibrio y márgenes"
@@ -138,17 +114,18 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       name: "Plan Familiar (2 Usuarios)",
       price: 15000,
       originalPrice: 30000,
-      paddlePriceId: import.meta.env.VITE_PADDLE_PRICE_ID_PLAN_FAMILIAR,
+      yearlyPrice: 150000,
+      originalYearlyPrice: 300000,
       icon: Users,
       color: "#ff9500",
       target: "Parejas y Familias",
       desc: "Dos personas gestionando las finanzas de un mismo panel. Ideal para parejas o socios del hogar.",
       features: [
         "Todo lo del Plan Personal",
-        "👥 Acceso para 2 personas al mismo panel",
-        "🔄 Control colaborativo de ingresos y gastos",
-        "📊 Presupuesto y flujo mensual compartido",
-        "🏠 Visión unificada de las cuentas del hogar"
+        "Acceso para 2 personas al mismo panel",
+        "Control colaborativo de ingresos y gastos",
+        "Presupuesto y flujo mensual compartido",
+        "Visión unificada de las cuentas del hogar"
       ],
       popular: false
     }
@@ -222,32 +199,96 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
   };
 
   const openCheckout = (plan) => {
-    if (plan.price === null) {
-      alert(`💼 ¡Gracias por tu interés en el Plan Corporativo! Un asesor de cuentas de GANANCY se pondrá en contacto al correo "${currentUser?.email || 'asociado'}" dentro de las próximas 2 horas para diseñar tu integración contable a medida.`);
-      return;
-    }
     setSelectedPlan(plan);
     setCheckoutOpen(true);
     setIsProcessing(false);
-    setProcessingStep(0);
     setPaymentSuccess(false);
-    setPaddleSyncing(false);
-    setPaddleSyncTimedOut(false);
     setErrorMessage("");
   };
 
-  const handlePaddleCheckout = (plan) => {
-    if (!paddleInstance || !plan.paddlePriceId) {
-      setErrorMessage("El pago con Paddle no está disponible en este momento. Contacta a contacto@ganancy.cl.");
+  const handleMercadoPagoCheckout = async (plan) => {
+    setErrorMessage("");
+    if (currentUser?.provider !== 'supabase') {
+      setErrorMessage("Debes crear una cuenta o iniciar sesión para contratar un plan con Mercado Pago.");
       return;
     }
-    setCheckoutOpen(false);
-    paddleInstance.Checkout.open({
-      items: [{ priceId: plan.paddlePriceId, quantity: 1 }],
-      customer: { email: currentUser.email },
-      customData: { user_id: currentUser.id },
-      settings: { variant: "one-page" },
-    });
+
+    setIsProcessing(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setErrorMessage("Tu sesión expiró. Por favor vuelve a iniciar sesión.");
+        setIsProcessing(false);
+        return;
+      }
+
+      const res = await fetch('/api/mp-create-subscription', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          planId: plan.id,
+          billingCycle,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.init_point) {
+        setErrorMessage(
+          data.error || "No pudimos conectar con Mercado Pago. Intenta nuevamente o escribe a contacto@ganancy.cl."
+        );
+        setIsProcessing(false);
+        return;
+      }
+
+      window.location.href = data.init_point;
+    } catch (err) {
+      console.error("Error al iniciar pago en Mercado Pago:", err);
+      setErrorMessage("Error de conexión con Mercado Pago. Intenta nuevamente.");
+      setIsProcessing(false);
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    const confirmed = window.confirm(
+      "¿Seguro que deseas cancelar tu suscripción? Se detendrán los cobros futuros y mantendrás tu acceso hasta el fin del período ya pagado."
+    );
+    if (!confirmed) return;
+
+    setCancelError("");
+    setCancelSuccess("");
+    setIsCancelling(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setCancelError("Tu sesión expiró. Vuelve a iniciar sesión para cancelar.");
+        setIsCancelling(false);
+        return;
+      }
+
+      const res = await fetch('/api/mp-cancel-subscription', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${session.access_token}`,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setCancelError(data.error || "No pudimos cancelar la suscripción. Escríbenos a contacto@ganancy.cl.");
+        setIsCancelling(false);
+        return;
+      }
+
+      setCancelSuccess("Suscripción cancelada: no tendrás cobros futuros y mantienes tu acceso hasta el fin del período ya pagado.");
+    } catch (err) {
+      console.error("Error al cancelar suscripción en Mercado Pago:", err);
+      setCancelError("Error de conexión al cancelar. Escríbenos a contacto@ganancy.cl.");
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   return (
@@ -492,7 +533,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
             TAB 2: ORIGINAL SUBSCRIPTION PLANS & CHECKOUT
            ======================================================== */
         <>
-          {currentUser?.paddle_status === 'past_due' && (
+          {currentUser?.mp_status === 'paused' && (
             <div style={{
               display: 'flex',
               alignItems: 'center',
@@ -506,12 +547,12 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
               fontSize: '13px'
             }}>
               <AlertCircle size={18} style={{ flexShrink: 0 }} />
-              <span>Hubo un problema con tu último pago. Estamos reintentando el cobro automáticamente — no necesitas hacer nada, pero si persiste revisa tu método de pago.</span>
+              <span>Tu suscripción en Mercado Pago está pausada. Revisa tu medio de pago o elige un plan para reactivarla.</span>
             </div>
           )}
 
           {/* Intro Header */}
-          <div style={{ textAlign: 'center', marginBottom: '48px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
             <span style={{
               background: 'rgba(var(--accent-rgb), 0.1)',
               color: 'var(--accent)',
@@ -524,15 +565,103 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
               display: 'inline-block',
               marginBottom: '16px'
             }}>
-              Suite de Control Financiero Inteligente
+              Suscripciones en Pesos Chilenos (CLP) · Mercado Pago
             </span>
-            <h2 style={{ fontSize: '36px', fontWeight: '800', margin: '0 0 12px 0', letterSpacing: '-0.02em', background: 'linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              Activa tu Plan CFO de Elite
+            <h2 style={{ fontSize: '34px', fontWeight: '800', margin: '0 0 12px 0', letterSpacing: '-0.02em', background: 'linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              Elige tu Plan en Ganancy
             </h2>
-            <p style={{ fontSize: '16px', color: 'var(--text-secondary)', maxWidth: '640px', margin: '0 auto', lineHeight: '1.6' }}>
-              Ordena tus balances, erradica ineficiencias de flujo de caja y escala la rentabilidad de tu negocio con nuestro Asesor CFO y suite de control cuantitativo.
+            <p style={{ fontSize: '15.5px', color: 'var(--text-secondary)', maxWidth: '640px', margin: '0 auto 24px', lineHeight: '1.6' }}>
+              Paga en pesos chilenos con tarjetas de débito, crédito o Mercado Pago. Cancela cuando quieras sin permanencias forzosas.
             </p>
+
+            {/* Toggle Mensual / Anual */}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '4px', borderRadius: '999px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                style={{
+                  padding: '8px 20px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: billingCycle === 'monthly' ? 'var(--accent, #0a84ff)' : 'transparent',
+                  color: billingCycle === 'monthly' ? '#ffffff' : 'var(--text-secondary)',
+                }}
+              >
+                Mensual
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('yearly')}
+                style={{
+                  padding: '8px 20px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: billingCycle === 'yearly' ? 'var(--accent, #0a84ff)' : 'transparent',
+                  color: billingCycle === 'yearly' ? '#ffffff' : 'var(--text-secondary)',
+                }}
+              >
+                <span>Anual</span>
+                <span style={{ fontSize: '11px', background: '#10b981', color: '#ffffff', padding: '2px 8px', borderRadius: '999px', fontWeight: 700 }}>
+                  2 meses gratis
+                </span>
+              </button>
+            </div>
           </div>
+
+          {/* Gestión de suscripción activa en Mercado Pago */}
+          {currentUser?.mp_preapproval_id && (
+            <div style={{
+              maxWidth: '760px',
+              margin: '0 auto 32px',
+              padding: '18px 22px',
+              borderRadius: '16px',
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-color)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '14px'
+            }}>
+              <div style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <strong style={{ color: 'var(--text-primary)' }}>Suscripción Mercado Pago:</strong>{' '}
+                {cancelSuccess || currentUser.mp_status === 'cancelled'
+                  ? 'Cancelada (sin cobros futuros; acceso vigente hasta fin de período).'
+                  : 'Activa con renovación automática.'}
+                {cancelSuccess && <div style={{ color: 'var(--success)', marginTop: '4px', fontSize: '12.5px' }}>{cancelSuccess}</div>}
+                {cancelError && <div style={{ color: 'var(--error, #ff453a)', marginTop: '4px', fontSize: '12.5px' }}>{cancelError}</div>}
+              </div>
+              {currentUser.mp_status !== 'cancelled' && !cancelSuccess && (
+                <button
+                  type="button"
+                  onClick={handleCancelSubscription}
+                  disabled={isCancelling}
+                  style={{
+                    background: 'rgba(255, 69, 58, 0.1)',
+                    color: '#ff453a',
+                    border: '1px solid rgba(255, 69, 58, 0.35)',
+                    borderRadius: '10px',
+                    padding: '8px 14px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: isCancelling ? 'not-allowed' : 'pointer',
+                    opacity: isCancelling ? 0.6 : 1
+                  }}
+                >
+                  {isCancelling ? 'Cancelando...' : 'Cancelar suscripción'}
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Pricing Table Grid */}
           <div style={{ 
@@ -544,6 +673,11 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
           }}>
             {plans.map((plan) => {
               const PlanIcon = plan.icon;
+              const isYearly = billingCycle === 'yearly';
+              const activePrice = isYearly ? plan.yearlyPrice : plan.price;
+              const activeOriginalPrice = isYearly ? plan.originalYearlyPrice : plan.originalPrice;
+              const activePeriod = isYearly ? 'anual' : 'mensual';
+              const isCurrentPlan = currentUser?.subscription_status === plan.id && (currentUser?.mp_billing_cycle || 'monthly') === billingCycle && currentUser?.mp_status === 'authorized';
               return (
                 <div 
                   key={plan.id}
@@ -603,10 +737,10 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
 
                   {/* Price Tag */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '20px' }}>
-                    {plan.originalPrice && (
+                    {activeOriginalPrice && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '13px', color: 'var(--text-tertiary)', textDecoration: 'line-through', fontWeight: '500' }}>
-                          {formatMoney(plan.originalPrice)}
+                          {formatMoney(activeOriginalPrice)}
                         </span>
                         <span style={{ 
                           fontSize: '9px', 
@@ -624,11 +758,9 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                     )}
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                       <span style={{ fontSize: '32px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                        {formatMoney(plan.price)}
+                        {formatMoney(activePrice)}
                       </span>
-                      {plan.price !== null && (
-                        <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '500' }}>/ mensual</span>
-                      )}
+                      <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: '500' }}>CLP / {activePeriod}</span>
                     </div>
                   </div>
 
@@ -659,35 +791,35 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                   {/* Checkout Trigger Button */}
                   <button 
                     onClick={() => openCheckout(plan)}
-                    disabled={currentUser?.subscription_status === plan.id}
+                    disabled={isCurrentPlan}
                     style={{
-                      background: currentUser?.subscription_status === plan.id 
+                      background: isCurrentPlan 
                         ? 'transparent' 
                         : plan.popular 
                         ? 'linear-gradient(135deg, var(--accent) 0%, #0056b3 100%)' 
                         : 'var(--bg-primary)',
-                      border: currentUser?.subscription_status === plan.id 
+                      border: isCurrentPlan 
                         ? '2px solid var(--border-color)' 
                         : plan.popular 
                         ? 'none' 
                         : '1px solid var(--border-color)',
-                      color: currentUser?.subscription_status === plan.id ? 'var(--text-tertiary)' : '#ffffff',
+                      color: isCurrentPlan ? 'var(--text-tertiary)' : '#ffffff',
                       padding: '14px 24px',
                       borderRadius: '14px',
                       fontSize: '14.5px',
                       fontWeight: '600',
-                      cursor: currentUser?.subscription_status === plan.id ? 'default' : 'pointer',
+                      cursor: isCurrentPlan ? 'default' : 'pointer',
                       width: '100%',
                       transition: 'all 0.2s',
-                      boxShadow: plan.popular && currentUser?.subscription_status !== plan.id ? '0 8px 20px rgba(var(--accent-rgb), 0.25)' : 'none',
+                      boxShadow: plan.popular && !isCurrentPlan ? '0 8px 20px rgba(var(--accent-rgb), 0.25)' : 'none',
                       marginTop: 'auto'
                     }}
                   >
-                    {currentUser?.subscription_status === plan.id 
+                    {isCurrentPlan 
                       ? 'Plan Activo' 
-                      : plan.price === null 
-                      ? 'Contactar Ventas' 
-                      : 'Suscribirme'}
+                      : currentUser?.mp_status === 'authorized'
+                      ? 'Cambiar a este Plan'
+                      : 'Suscribirme con Mercado Pago'}
                   </button>
                 </div>
               );
@@ -710,7 +842,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
           }}>
             <ShieldCheck size={20} color="var(--success)" style={{ flexShrink: 0 }} />
             <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              Tus datos bancarios y financieros están encriptados de extremo a extremo en la nube bajo los estándares de seguridad de Stripe y Webpay.
+              Tus pagos son procesados directamente por <strong>Mercado Pago Chile</strong> en pesos chilenos (CLP). Ganancy nunca almacena los datos de tu tarjeta. Garantía de satisfacción de 14 días corridos escribiendo a contacto@ganancy.cl.
             </div>
           </div>
         </>
@@ -811,28 +943,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                   <Loader className="spin-icon" size={12} /> Redireccionando al Panel...
                 </div>
               </div>
-            ) : paddleSyncing ? (
-              /* Step: PADDLE SYNC — esperando confirmación del webhook vía Realtime */
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                padding: '50px 10px'
-              }}>
-                <Loader className="spin-icon" size={48} style={{ color: 'var(--accent)', marginBottom: '24px' }} />
-                <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)', margin: '0 0 8px 0' }}>
-                  Activando tu plan...
-                </h3>
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', maxWidth: '320px' }}>
-                  {paddleSyncTimedOut
-                    ? "Tu pago ya fue exitoso — esto puede tardar un minuto más en reflejarse. Podés cerrar esta ventana, tu plan se activará solo."
-                    : "Tu pago se está procesando con Paddle. Esto suele tardar solo unos segundos."}
-                </p>
-              </div>
             ) : isProcessing ? (
-              /* Step: PROCESSING BANNER */
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -842,33 +953,24 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                 padding: '50px 10px'
               }}>
                 <Loader className="spin-icon" size={48} style={{ color: 'var(--accent)', marginBottom: '24px' }} />
-                
                 <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)', margin: '0 0 8px 0' }}>
-                  {processingStep === 1 ? "Iniciando Transacción..." :
-                   processingStep === 2 ? "Validando credenciales bancarias..." :
-                   "Autorizando y sincronizando tu perfil en la nube..."}
+                  Redirigiendo a Mercado Pago...
                 </h3>
                 <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  Por favor, no recargues la página ni cierres este modal.
+                  Te llevaremos a la pasarela oficial de Mercado Pago Chile para completar tu suscripción en CLP.
                 </p>
-
-                {/* Progress Indicators */}
-                <div style={{ display: 'flex', gap: '8px', marginTop: '24px' }}>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: processingStep >= 1 ? 'var(--accent)' : 'var(--border-color)' }}></div>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: processingStep >= 2 ? 'var(--accent)' : 'var(--border-color)' }}></div>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: processingStep >= 3 ? 'var(--accent)' : 'var(--border-color)' }}></div>
-                </div>
               </div>
             ) : (
-              /* Step: ELEGIR MÉTODO DE ACTIVACIÓN */
               <div>
                 <div style={{ marginBottom: '20px' }}>
                   <h3 style={{ fontSize: '20px', fontWeight: '700', margin: '0 0 6px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Lock size={18} color="var(--accent)" />
-                    Pago Seguro / Checkout
+                    Confirmar Suscripción
                   </h3>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    Estás suscribiéndote al <strong>{selectedPlan.name}</strong> ({formatMoney(selectedPlan.price)}/mes aprox.).
+                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    Estás contratando <strong>{selectedPlan.name}</strong> por{' '}
+                    <strong>{formatMoney(billingCycle === 'yearly' ? selectedPlan.yearlyPrice : selectedPlan.price)} CLP / {billingCycle === 'yearly' ? 'año' : 'mes'}</strong>.
+                    Serás redirigido a Mercado Pago Chile para autorizar tu medio de pago.
                   </p>
                 </div>
 
@@ -892,9 +994,9 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
 
                 <button
                   type="button"
-                  onClick={() => handlePaddleCheckout(selectedPlan)}
+                  onClick={() => handleMercadoPagoCheckout(selectedPlan)}
                   style={{
-                    background: 'linear-gradient(135deg, var(--accent) 0%, #0056b3 100%)',
+                    background: 'linear-gradient(135deg, #009ee3 0%, #0071e3 100%)',
                     color: 'white',
                     border: 'none',
                     padding: '14px',
@@ -907,10 +1009,10 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '8px',
-                    boxShadow: '0 4px 12px rgba(10, 132, 255, 0.2)'
+                    boxShadow: '0 4px 12px rgba(0, 158, 227, 0.25)'
                   }}
                 >
-                  <Lock size={16} /> Pagar con Paddle
+                  <Lock size={16} /> Continuar a Mercado Pago
                 </button>
               </div>
             )}
