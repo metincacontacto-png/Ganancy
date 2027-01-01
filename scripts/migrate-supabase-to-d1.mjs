@@ -39,12 +39,21 @@ function sqlVal(v) {
   return `'${String(v).replace(/'/g, "''")}'`;
 }
 
+function buildSupabaseHeaders() {
+  // Las nuevas Secret keys (sb_secret_...) se envían solo en el header `apikey`
+  // (PostgREST/GoTrue rechazan `Authorization: Bearer sb_secret_...` porque esperan JWT).
+  if (SERVICE_KEY.startsWith("sb_secret_")) {
+    return { apikey: SERVICE_KEY };
+  }
+  return {
+    apikey: SERVICE_KEY,
+    authorization: `Bearer ${SERVICE_KEY}`,
+  };
+}
+
 async function supabaseGet(endpoint) {
   const res = await fetch(`${SUPABASE_URL}${endpoint}`, {
-    headers: {
-      apikey: SERVICE_KEY,
-      authorization: `Bearer ${SERVICE_KEY}`,
-    },
+    headers: buildSupabaseHeaders(),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
@@ -59,10 +68,7 @@ async function fetchAllTable(table) {
   let offset = 0;
   while (true) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&limit=${pageSize}&offset=${offset}`, {
-      headers: {
-        apikey: SERVICE_KEY,
-        authorization: `Bearer ${SERVICE_KEY}`,
-      },
+      headers: buildSupabaseHeaders(),
     });
     if (res.status === 404) {
       console.warn(`⚠️ Tabla '${table}' no encontrada en Supabase, se omite.`);
@@ -81,19 +87,23 @@ async function fetchAllTable(table) {
 }
 
 function uploadDataUrlToR2(dataUrl, folder, userId) {
-  const match = String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+  const cleaned = String(dataUrl).trim();
+  const match = cleaned.match(/^data:([^;,]+)(?:;[^,]*)?;base64,([\s\S]+)$/);
   if (!match) return dataUrl;
-  const contentType = match[1].toLowerCase();
-  const base64Data = match[2];
+  const contentType = match[1].toLowerCase().trim();
+  const base64Data = match[2].replace(/\s+/g, "");
   const extMap = {
     "image/jpeg": "jpg",
     "image/jpg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
+    "image/gif": "gif",
     "application/pdf": "pdf",
   };
   const ext = extMap[contentType] || "jpg";
-  const key = `${folder}/${userId}/${crypto.randomUUID()}.${ext}`;
+  const key = userId
+    ? `${folder}/${userId}/${crypto.randomUUID()}.${ext}`
+    : `${folder}/${crypto.randomUUID()}.${ext}`;
   if (DRY_RUN) {
     return `/api/files/${key}`;
   }
@@ -118,6 +128,39 @@ function uploadDataUrlToR2(dataUrl, folder, userId) {
     fs.rmSync(tmpFile, { force: true });
   }
   return `/api/files/${key}`;
+}
+
+function replaceInlineDataUrls(text, folder, userId, counter) {
+  if (!text || typeof text !== "string" || !text.includes("data:")) return text;
+  return text.replace(
+    /data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[^,"'\s]+)*;base64,[A-Za-z0-9+/=]+/gi,
+    (match) => {
+      if (match.length < 2048) return match;
+      counter.count++;
+      return uploadDataUrlToR2(match, folder, userId);
+    },
+  );
+}
+
+function extractLandingDataUrls(node, counter) {
+  if (typeof node === "string") {
+    if (node.startsWith("data:") && node.includes(";base64,") && node.length > 4096) {
+      counter.count++;
+      return uploadDataUrlToR2(node, "landing", null);
+    }
+    return node;
+  }
+  if (Array.isArray(node)) {
+    return node.map((item) => extractLandingDataUrls(item, counter));
+  }
+  if (node && typeof node === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(node)) {
+      out[k] = extractLandingDataUrls(v, counter);
+    }
+    return out;
+  }
+  return node;
 }
 
 async function main() {
@@ -195,21 +238,27 @@ async function main() {
     );
   }
 
+  const landingR2Counter = { count: 0 };
   for (const lc of landingConfigs) {
-    const serialized = typeof lc.data === "string" ? lc.data : JSON.stringify(lc.data || {});
+    const parsedData = typeof lc.data === "string" ? JSON.parse(lc.data || "{}") : (lc.data || {});
+    const cleanedData = extractLandingDataUrls(parsedData, landingR2Counter);
+    const serialized = JSON.stringify(cleanedData);
     statements.push(
       `INSERT OR REPLACE INTO landing_config (id, data, updated_at) VALUES (${sqlVal(lc.id || "default")}, ${sqlVal(serialized)}, ${sqlVal(lc.updated_at || new Date().toISOString())});`,
     );
   }
+  uploadedToR2 += landingR2Counter.count;
 
+  const inlineR2Counter = { count: 0 };
   for (const a of activos) {
+    const cleanName = replaceInlineDataUrls(a.name || "", "receipts", a.user_id, inlineR2Counter);
     statements.push(
       `INSERT OR REPLACE INTO activos (id, user_id, category_id, category_name, name, value, created_at) VALUES (${[
         sqlVal(a.id || crypto.randomUUID()),
         sqlVal(a.user_id),
         sqlVal(a.category_id || "otros"),
         sqlVal(a.category_name || ""),
-        sqlVal(a.name || ""),
+        sqlVal(cleanName),
         sqlVal(Number(a.value || 0)),
         sqlVal(a.created_at || new Date().toISOString()),
       ].join(", ")});`,
@@ -218,6 +267,7 @@ async function main() {
 
   for (const d of deudas) {
     const cuotasJson = typeof d.cuotas === "string" ? d.cuotas : JSON.stringify(Array.isArray(d.cuotas) ? d.cuotas : []);
+    const cleanDetails = replaceInlineDataUrls(d.details || "", "receipts", d.user_id, inlineR2Counter);
     statements.push(
       `INSERT OR REPLACE INTO deudas (id, user_id, name, total_original, interes, total, cuota_actual, cuotas_totales, monto_mensual, prepago, completed, details, tipo, fecha_vencimiento, cuotas, created_at) VALUES (${[
         sqlVal(d.id || crypto.randomUUID()),
@@ -231,7 +281,7 @@ async function main() {
         sqlVal(Number(d.monto_mensual || 0)),
         sqlVal(Number(d.prepago || 0)),
         sqlVal(Boolean(d.completed)),
-        sqlVal(d.details || ""),
+        sqlVal(cleanDetails),
         sqlVal(d.tipo || "fija"),
         sqlVal(d.fecha_vencimiento || null),
         sqlVal(cuotasJson),
@@ -239,6 +289,7 @@ async function main() {
       ].join(", ")});`,
     );
   }
+  uploadedToR2 += inlineR2Counter.count;
 
   for (const f of fijos) {
     statements.push(
@@ -295,7 +346,21 @@ async function main() {
   }
 
   statements.push("PRAGMA foreign_keys = ON;");
-  console.log(`📦 Sentencias SQL generadas: ${statements.length} | Archivos base64 movidos a R2: ${uploadedToR2}`);
+  let maxStmtBytes = 0;
+  let maxStmtPreview = "";
+  for (const st of statements) {
+    const len = Buffer.byteLength(st, "utf-8");
+    if (len > maxStmtBytes) {
+      maxStmtBytes = len;
+      maxStmtPreview = st.slice(0, 80);
+    }
+  }
+  console.log(
+    `📦 Sentencias SQL generadas: ${statements.length} | Archivos base64 movidos a R2: ${uploadedToR2} (landing: ${landingR2Counter.count}) | Max sentencia: ${maxStmtBytes} bytes`,
+  );
+  if (maxStmtBytes > 95000) {
+    console.warn(`⚠️ Sentencia grande detectada (${maxStmtBytes} bytes): ${maxStmtPreview}...`);
+  }
 
   if (DRY_RUN) {
     console.log("✅ --dry-run completado sin modificar D1 ni R2.");

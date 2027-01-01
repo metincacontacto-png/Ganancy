@@ -3461,6 +3461,14 @@ export default function App() {
               <LayoutDashboard size={16} /> Dashboard
             </button>
           </li>
+          <li>
+            <button 
+              className={activeTab === "flujo" ? "active" : ""} 
+              onClick={() => setActiveTab("flujo")}
+            >
+              <Calendar size={16} /> Flujo Mensual
+            </button>
+          </li>
           {currentUser?.subscription_status !== 'plan_personal' && (
             <li>
               <button 
@@ -3477,14 +3485,6 @@ export default function App() {
               onClick={() => setActiveTab("deudas")}
             >
               <CreditCard size={16} /> Deudas / Pasivos
-            </button>
-          </li>
-          <li>
-            <button 
-              className={activeTab === "flujo" ? "active" : ""} 
-              onClick={() => setActiveTab("flujo")}
-            >
-              <Calendar size={16} /> Flujo Mensual
             </button>
           </li>
           <li>
