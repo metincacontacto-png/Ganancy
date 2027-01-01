@@ -1,0 +1,13 @@
+name = "ganancy"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ganancy-db"
+database_id = "51d61cd3-4fbb-4c25-a1cd-7dee5e29d7be"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "ganancy-files"

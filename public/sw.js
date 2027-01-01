@@ -26,8 +26,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   
-  // Bypasses caching for local development to prevent state and component hot-reload conflicts
-  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+  // Bypasses caching for local development and all dynamic /api/* routes
+  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.pathname.startsWith('/api/')) {
     return;
   }
 

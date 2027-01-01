@@ -11,9 +11,6 @@
     "pages:dev": "wrangler pages dev -- npm run dev"
   },
   "dependencies": {
-    "@paddle/paddle-js": "^1.6.4",
-    "@paddle/paddle-node-sdk": "^3.8.0",
-    "@supabase/supabase-js": "^2.106.2",
     "heic2any": "^0.0.4",
     "lucide-react": "^1.17.0",
     "react": "^19.2.6",

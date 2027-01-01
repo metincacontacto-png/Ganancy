@@ -1,20 +1,14 @@
-// Cloudflare Pages Function — Webhook oficial de Mercado Pago Chile
+// Cloudflare Pages Function — Webhook de Mercado Pago Chile (Suscripciones / Preapproval)
 // Ruta: POST /api/mp-webhook
 //
 // Variables de entorno requeridas en Cloudflare Pages (Secrets):
-//   MP_ACCESS_TOKEN           (Access Token de Producción APP_USR-...)
-//   MP_WEBHOOK_SECRET         (Clave secreta de Webhooks de Mercado Pago)
-//   SUPABASE_URL
-//   SUPABASE_SERVICE_ROLE_KEY
+//   MP_ACCESS_TOKEN    (Access Token de Producción APP_USR-...)
+//   MP_WEBHOOK_SECRET  (Clave secreta configurada en Webhooks de Mercado Pago Developers)
 
-import { createClient } from "@supabase/supabase-js";
+import { constantTimeEqual } from "./_lib/auth.js";
+import { jsonResponse } from "./_lib/http.js";
 
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
+const ALLOWED_PLANS = new Set(["plan_personal", "plan_completo", "plan_familiar"]);
 
 function bufferToHex(buffer) {
   return Array.from(new Uint8Array(buffer))
@@ -22,59 +16,61 @@ function bufferToHex(buffer) {
     .join("");
 }
 
-function constantTimeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let mismatch = 0;
-  for (let i = 0; i < a.length; i++) {
-    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return mismatch === 0;
-}
+export async function verifyMercadoPagoSignature({
+  xSignature,
+  xRequestId,
+  dataId,
+  secret,
+}) {
+  if (!secret || !xSignature || !dataId) return false;
 
-async function verifyMpSignature({ xSignature, xRequestId, dataId, secret }) {
-  if (!xSignature || !xRequestId || !dataId || !secret) return false;
-
-  const parts = {};
-  for (const segment of xSignature.split(",")) {
-    const [k, v] = segment.split("=");
-    if (k && v) parts[k.trim()] = v.trim();
+  let ts = "";
+  let v1 = "";
+  for (const part of xSignature.split(",")) {
+    const [rawK, rawV] = part.split("=");
+    const k = rawK?.trim();
+    const v = rawV?.trim();
+    if (k === "ts") ts = v || "";
+    if (k === "v1") v1 = v || "";
   }
-  const ts = parts.ts;
-  const v1 = parts.v1;
   if (!ts || !v1) return false;
 
-  // Manifest oficial de Mercado Pago (data.id en minúsculas si es alfanumérico)
-  const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${ts};`;
+  let manifest = `id:${String(dataId).toLowerCase()};`;
+  if (xRequestId) manifest += `request-id:${xRequestId};`;
+  manifest += `ts:${ts};`;
 
-  const encoder = new TextEncoder();
+  const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(secret),
+    enc.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  const sigBuf = await crypto.subtle.sign("HMAC", key, encoder.encode(manifest));
-  const computedHex = bufferToHex(sigBuf);
-
-  return constantTimeEqual(computedHex, v1.toLowerCase());
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(manifest));
+  const computed = bufferToHex(sigBuf);
+  return constantTimeEqual(computed, v1.toLowerCase());
 }
 
 function parseExternalReference(ref) {
   if (!ref || typeof ref !== "string") return null;
   const parts = ref.split("|");
   if (parts.length < 3 || parts[0] !== "ganancy") return null;
+  const planId = ALLOWED_PLANS.has(parts[2]) ? parts[2] : null;
   return {
-    userId: parts[1],
-    planId: parts[2],
-    billingCycle: parts[3] || "monthly",
+    userId: parts[1] || null,
+    planId,
+    billingCycle: parts[3] === "yearly" ? "yearly" : "monthly",
   };
 }
 
 export async function syncPreapprovalFromMercadoPago(preapprovalId, env, expectedUserId = null) {
-  const mpRes = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(preapprovalId)}`, {
-    headers: { authorization: `Bearer ${env.MP_ACCESS_TOKEN}` },
-  });
+  const mpRes = await fetch(
+    `https://api.mercadopago.com/preapproval/${encodeURIComponent(preapprovalId)}`,
+    {
+      headers: { authorization: `Bearer ${env.MP_ACCESS_TOKEN}` },
+    },
+  );
 
   if (!mpRes.ok) {
     throw new Error(`Mercado Pago GET /preapproval/${preapprovalId} failed with ${mpRes.status}`);
@@ -89,34 +85,34 @@ export async function syncPreapprovalFromMercadoPago(preapprovalId, env, expecte
     throw err;
   }
 
-  const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
   const status = preapproval.status; // pending | authorized | paused | cancelled
 
-  // Consultar el perfil actual para evitar sobreescribir una suscripción activa
-  // con eventos de una suscripción anterior cancelada o de un checkout abandonado.
   let existingProfile = null;
   if (parsed?.userId) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id, subscription_status, mp_preapproval_id, mp_status, mp_billing_cycle, mp_next_payment_date")
-      .eq("id", parsed.userId)
-      .maybeSingle();
-    existingProfile = data || null;
+    existingProfile = await env.DB.prepare(
+      `SELECT id, subscription_status, mp_preapproval_id, mp_status, mp_billing_cycle, mp_next_payment_date
+       FROM users WHERE id = ? LIMIT 1`,
+    )
+      .bind(parsed.userId)
+      .first();
   } else {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id, subscription_status, mp_preapproval_id, mp_status, mp_billing_cycle, mp_next_payment_date")
-      .eq("mp_preapproval_id", preapproval.id)
-      .maybeSingle();
-    existingProfile = data || null;
+    existingProfile = await env.DB.prepare(
+      `SELECT id, subscription_status, mp_preapproval_id, mp_status, mp_billing_cycle, mp_next_payment_date
+       FROM users WHERE mp_preapproval_id = ? LIMIT 1`,
+    )
+      .bind(preapproval.id)
+      .first();
   }
 
-  // Si ya hay otra suscripción activa distinta y este evento no es una nueva autorización,
-  // ignorarlo para no pisar la suscripción vigente (ej. webhook de cancelación del plan anterior
-  // o de un checkout abandonado).
+  if (!existingProfile) {
+    return { preapproval, parsed, updated: null };
+  }
+
+  // Evita que un webhook de cancelación del plan anterior o de un checkout abandonado
+  // sobreescriba una suscripción vigente distinta.
   if (
     status !== "authorized" &&
-    existingProfile?.mp_preapproval_id &&
+    existingProfile.mp_preapproval_id &&
     existingProfile.mp_preapproval_id !== preapproval.id
   ) {
     return {
@@ -131,7 +127,7 @@ export async function syncPreapprovalFromMercadoPago(preapprovalId, env, expecte
   // cancelamos automáticamente la anterior en Mercado Pago para evitar doble cobro.
   if (
     status === "authorized" &&
-    existingProfile?.mp_preapproval_id &&
+    existingProfile.mp_preapproval_id &&
     existingProfile.mp_preapproval_id !== preapproval.id &&
     existingProfile.mp_status === "authorized"
   ) {
@@ -152,42 +148,53 @@ export async function syncPreapprovalFromMercadoPago(preapprovalId, env, expecte
     }
   }
 
-  const update = {
-    mp_preapproval_id: preapproval.id,
-    mp_status: status,
-    mp_billing_cycle: parsed?.billingCycle || "monthly",
-    mp_next_payment_date: preapproval.next_payment_date || null,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (status === "authorized") {
-    if (parsed?.planId) {
-      update.subscription_status = parsed.planId;
-    }
+  let nextSubStatus = existingProfile.subscription_status;
+  if (status === "authorized" && parsed?.planId) {
+    nextSubStatus = parsed.planId;
   } else if (status === "cancelled" || status === "paused") {
     const nextPayTs = preapproval.next_payment_date ? Date.parse(preapproval.next_payment_date) : 0;
     const stillWithinPaidPeriod = nextPayTs > Date.now();
     if (!stillWithinPaidPeriod) {
-      update.subscription_status = "expired";
+      nextSubStatus = "expired";
     }
   }
 
-  let query = supabase.from("profiles").update(update);
-  if (parsed?.userId) {
-    query = query.eq("id", parsed.userId);
-  } else {
-    query = query.eq("mp_preapproval_id", preapproval.id);
-  }
+  const nowIso = new Date().toISOString();
+  const billingCycle = parsed?.billingCycle || existingProfile.mp_billing_cycle || "monthly";
+  const nextPayDate = preapproval.next_payment_date || null;
 
-  const { data: rows, error } = await query.select(
-    "id, subscription_status, mp_preapproval_id, mp_status, mp_billing_cycle, mp_next_payment_date",
-  );
-  if (error) throw error;
+  await env.DB.prepare(
+    `UPDATE users
+     SET subscription_status = ?,
+         mp_preapproval_id = ?,
+         mp_status = ?,
+         mp_billing_cycle = ?,
+         mp_next_payment_date = ?,
+         updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(
+      nextSubStatus,
+      preapproval.id,
+      status,
+      billingCycle,
+      nextPayDate,
+      nowIso,
+      existingProfile.id,
+    )
+    .run();
+
+  const updated = await env.DB.prepare(
+    `SELECT id, subscription_status, mp_preapproval_id, mp_status, mp_billing_cycle, mp_next_payment_date
+     FROM users WHERE id = ? LIMIT 1`,
+  )
+    .bind(existingProfile.id)
+    .first();
 
   return {
     preapproval,
     parsed,
-    updated: rows?.[0] || null,
+    updated: updated || null,
   };
 }
 
@@ -195,54 +202,52 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
-      return jsonResponse({ error: "Server not configured" }, 503);
+    if (!env?.MP_ACCESS_TOKEN || !env?.MP_WEBHOOK_SECRET || !env?.DB) {
+      return jsonResponse({ error: "Mercado Pago webhook o D1 no configurado." }, 503);
     }
 
     const url = new URL(request.url);
-    const rawBody = await request.text();
-    let payload = {};
-    try {
-      payload = rawBody ? JSON.parse(rawBody) : {};
-    } catch {
-      payload = {};
-    }
+    const body = await request.json().catch(() => ({}));
 
-    const topic = url.searchParams.get("type") || url.searchParams.get("topic") || payload.type || payload.topic || "";
+    const topic = body.type || body.topic || url.searchParams.get("type") || url.searchParams.get("topic") || "";
     const dataId =
       url.searchParams.get("data.id") ||
       url.searchParams.get("id") ||
-      payload?.data?.id ||
-      payload?.id ||
+      body?.data?.id ||
+      body?.id ||
       "";
 
-    // Verificar firma HMAC SHA-256 si MP_WEBHOOK_SECRET está configurado (obligatorio en producción)
-    if (env.MP_WEBHOOK_SECRET) {
-      const valid = await verifyMpSignature({
-        xSignature: request.headers.get("x-signature") || "",
-        xRequestId: request.headers.get("x-request-id") || "",
-        dataId,
-        secret: env.MP_WEBHOOK_SECRET,
+    const xSignature = request.headers.get("x-signature") || "";
+    const xRequestId = request.headers.get("x-request-id") || "";
+
+    const valid = await verifyMercadoPagoSignature({
+      xSignature,
+      xRequestId,
+      dataId,
+      secret: env.MP_WEBHOOK_SECRET,
+    });
+
+    if (!valid) {
+      return jsonResponse({ error: "Firma de Mercado Pago inválida." }, 401);
+    }
+
+    if (
+      topic === "subscription_preapproval" ||
+      topic === "preapproval" ||
+      String(body.action || "").startsWith("subscription_preapproval")
+    ) {
+      const result = await syncPreapprovalFromMercadoPago(String(dataId), env);
+      return jsonResponse({
+        received: true,
+        topic,
+        preapproval_id: result.preapproval.id,
+        status: result.preapproval.status,
       });
-      if (!valid) {
-        console.error("Invalid Mercado Pago webhook signature", { topic, dataId });
-        return jsonResponse({ error: "Invalid signature" }, 401);
-      }
     }
 
-    // Solo procesamos eventos de suscripciones (preapproval)
-    if (topic === "subscription_preapproval" || topic === "preapproval") {
-      if (!dataId) {
-        return jsonResponse({ received: true, ignored: "missing data.id" }, 200);
-      }
-      await syncPreapprovalFromMercadoPago(dataId, env);
-      return jsonResponse({ received: true }, 200);
-    }
-
-    // Otros eventos (ej. subscription_authorized_payment) se acusan con 200 para evitar reintentos
-    return jsonResponse({ received: true, ignored: topic || "unknown" }, 200);
+    return jsonResponse({ received: true, ignored_topic: topic });
   } catch (err) {
     console.error("mp-webhook error:", err);
-    return jsonResponse({ error: "Internal error" }, 500);
+    return jsonResponse({ error: "Error interno procesando webhook de Mercado Pago." }, 500);
   }
 }

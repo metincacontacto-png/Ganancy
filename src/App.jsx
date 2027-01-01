@@ -13,8 +13,32 @@ const SubscriptionView = lazy(() => import('./sections/SubscriptionView'));
 const AdminConsoleView = lazy(() => import('./sections/AdminConsoleView'));
 import { LANDING_PAGE_DEFAULTS } from './data/landingPageDefaults';
 
-import { supabase } from './lib/supabaseClient';
-import { fetchAllUserData, initializeDefaultUserData } from './lib/financialService';
+import { apiFetch } from './lib/apiClient';
+import {
+  fetchAllUserData,
+  clearAllUserData,
+  initializeDefaultUserData,
+  fetchLandingConfigApi,
+  saveLandingConfigApi,
+  updateUserProfileApi,
+  createAssetApi,
+  updateAssetApi,
+  deleteAssetApi,
+  createDebtApi,
+  updateDebtApi,
+  deleteDebtApi,
+  createFixedItemApi,
+  updateFixedItemApi,
+  deleteFixedItemApi,
+  createFlowApi,
+  updateFlowApi,
+  deleteFlowByMonthApi,
+  createDetailApi,
+  createDetailsBatchApi,
+  updateDetailApi,
+  deleteDetailApi,
+  deleteDetailsByMonthApi,
+} from './lib/financialService';
 import ErrorBoundary from './components/ErrorBoundary';
 
 const formatMoney = (val) => formatCLP ? formatCLP(val) : '$' + Math.round(val).toLocaleString('es-CL');
@@ -177,29 +201,13 @@ export default function App() {
   const [showManageProfilesModal, setShowManageProfilesModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
-  // 8. User Auth State (never auto-restore ephemeral local_demo sessions on root reload)
-  const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('currentUser');
-    if (saved) {
-      try {
-        const u = JSON.parse(saved);
-        if (!u || u.provider === 'local_demo') {
-          localStorage.removeItem('currentUser');
-          return null;
-        }
-        if (u.email === 'contacto@ganancy.cl' || u.email === 'metincacontacto@gmail.com') {
-          u.subscription_status = 'plan_completo';
-        }
-        return u;
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  });
+  // 8. User Auth State (session is validated from HttpOnly cookie via /api/auth/me)
+  const [currentUser, setCurrentUser] = useState(null);
 
   // 9. SaaS Database Loading State
   const [isDataLoading, setIsDataLoading] = useState(false);
+  const [isSlowLoading, setIsSlowLoading] = useState(false);
+  const [syncRetryNonce, setSyncRetryNonce] = useState(0);
 
   // 10. Public Landing / Context states
   const [showLogin, setShowLogin] = useState(false);
@@ -407,92 +415,56 @@ export default function App() {
     return LANDING_PAGE_DEFAULTS;
   });
 
-  // 11. Supabase Config Detection and Global OAuth Listener
-  const isSupabaseConfigured = 
-    import.meta.env.VITE_SUPABASE_URL && 
-    import.meta.env.VITE_SUPABASE_ANON_KEY && 
-    !import.meta.env.VITE_SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
-    !import.meta.env.VITE_SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
-
-  // Load landing config from Supabase on mount
+  // 11. Cloudflare D1 Landing Config & Cookie Session Bootstrap
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    let cancelled = false;
     const fetchLandingConfig = async () => {
       try {
-        const { data, error } = await supabase
-          .from('landing_config')
-          .select('data')
-          .eq('id', 'default')
-          .maybeSingle();
-        if (data && data.data) {
-          setLandingPageData(migrateLandingData(data.data));
+        const data = await fetchLandingConfigApi();
+        if (!cancelled && data) {
+          setLandingPageData(migrateLandingData(data));
         }
       } catch (err) {
-        console.warn("No se pudo obtener la configuración de la landing desde Supabase:", err);
+        console.warn("No se pudo obtener la configuración de la landing desde Cloudflare D1:", err);
       }
     };
     fetchLandingConfig();
-  }, [isSupabaseConfigured]);
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    let cancelled = false;
 
-    const handleAuthUser = async (supabaseUser) => {
-      if (!supabaseUser) return;
-      
-      let profile = null;
-      try {
-        const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', supabaseUser.id)
-          .single();
-        
-        if (!profileError && profileData) {
-          profile = profileData;
-        }
-      } catch (err) {
-        console.warn("No se pudo obtener el perfil de la base de datos:", err);
+    const bootstrapSession = async () => {
+      // Limpiar sesiones legadas de versiones anteriores en localStorage
+      localStorage.removeItem('currentUser');
+
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get('auth_error');
+      if (authError) {
+        setShowLogin(true);
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
 
-      const email = supabaseUser.email;
-      const fallbackName = supabaseUser.user_metadata?.display_name || email?.split('@')[0] || 'Usuario';
-      
-      const user = {
-        id: supabaseUser.id,
-        email: email,
-        displayName: profile?.display_name || fallbackName,
-        avatarInitials: profile?.avatar_initials || fallbackName.substring(0, 2).toUpperCase(),
-        photoURL: profile?.avatar_url || null,
-        subscription_status: profile?.subscription_status || 'trial',
-        mp_preapproval_id: profile?.mp_preapproval_id || null,
-        mp_status: profile?.mp_status || null,
-        mp_billing_cycle: profile?.mp_billing_cycle || 'monthly',
-        mp_next_payment_date: profile?.mp_next_payment_date || null,
-        provider: 'supabase'
-      };
-
-      setCurrentUser(user);
-
-      // Si el usuario vuelve desde el checkout de Mercado Pago (?mp_return=1&preapproval_id=...)
       try {
-        const params = new URLSearchParams(window.location.search);
+        const meRes = await apiFetch('/api/auth/me', { method: 'GET', timeoutMs: 10000 });
+        if (cancelled) return;
+        const user = meRes?.user || null;
+        if (!user) return;
+
+        setCurrentUser(user);
+
+        // Si el usuario vuelve desde el checkout de Mercado Pago (?mp_return=1&preapproval_id=...)
         const mpReturn = params.get('mp_return');
         const preapprovalId = params.get('preapproval_id');
         if (mpReturn === '1') {
           if (preapprovalId) {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (session?.access_token) {
-              const syncRes = await fetch('/api/mp-sync-subscription', {
+            try {
+              const syncData = await apiFetch('/api/mp-sync-subscription', {
                 method: 'POST',
-                headers: {
-                  'content-type': 'application/json',
-                  authorization: `Bearer ${session.access_token}`,
-                },
-                body: JSON.stringify({ preapprovalId }),
+                body: { preapprovalId },
               });
-              const syncData = await syncRes.json().catch(() => ({}));
-              if (syncRes.ok && syncData.subscription_status) {
+              if (!cancelled && syncData?.subscription_status) {
                 setCurrentUser(prev => prev ? {
                   ...prev,
                   subscription_status: syncData.subscription_status,
@@ -502,37 +474,22 @@ export default function App() {
                   mp_next_payment_date: syncData.mp_next_payment_date || prev.mp_next_payment_date,
                 } : prev);
               }
+            } catch (mpErr) {
+              console.warn("No se pudo sincronizar retorno de Mercado Pago:", mpErr);
             }
           }
           setSubscriptionSubTab('plan');
           setActiveTab('suscripcion');
           window.history.replaceState({}, document.title, window.location.pathname);
         }
-      } catch (mpErr) {
-        console.warn("No se pudo sincronizar retorno de Mercado Pago:", mpErr);
+      } catch (err) {
+        console.warn("No se pudo verificar la sesión actual:", err);
       }
     };
 
-    // Check current session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        handleAuthUser(session.user);
-      }
-    });
-
-    // Listen to session changes (OAuth login, signouts, etc.)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
-        handleAuthUser(session.user);
-      } else if (event === 'SIGNED_OUT') {
-        setCurrentUser(null);
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [isSupabaseConfigured]);
+    bootstrapSession();
+    return () => { cancelled = true; };
+  }, []);
 
   // Handle /super-admin routing
   useEffect(() => {
@@ -965,96 +922,107 @@ export default function App() {
     return { total, categories };
   }, [assetsState, filterByActiveContext]);
 
-  // Sync Supabase Database if authenticated via Supabase
+  // Sync Cloudflare D1 Database if authenticated via cloud session
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser?.id || currentUser.provider !== 'cloud') return;
 
-    if (currentUser.provider === 'supabase') {
-      const syncCloudData = async () => {
-        setIsDataLoading(true);
-        try {
-          // Fetch full database blocks first
-          const dbData = await fetchAllUserData(currentUser.id);
+    let cancelled = false;
+    const slowTimer = setTimeout(() => {
+      if (!cancelled) setIsSlowLoading(true);
+    }, 6000);
 
-          // Check if there is any financial data populated in the cloud
-          const hasCloudData = 
-            (dbData.assetsState.categories.some(c => c.items.length > 0)) ||
-            (dbData.debtsState.length > 0) ||
-            (dbData.ingresosVariablesState.length > 0) ||
-            (dbData.egresosVariablesState.length > 0) ||
-            (dbData.historicalFlowsState.length > 0) ||
-            (Object.keys(dbData.monthlyDetailsState).some(m => 
-              dbData.monthlyDetailsState[m].ingresos.length > 0 || 
-              dbData.monthlyDetailsState[m].egresos.length > 0
-            ));
+    const syncCloudData = async () => {
+      setIsDataLoading(true);
+      setIsSlowLoading(false);
+      try {
+        const dbData = await fetchAllUserData();
+        if (cancelled) return;
 
-          if (!hasCloudData) {
-            // NEW USER IN CLOUD: As requested, the system starts completely at $0!
-            // No automatic default seeding is triggered.
-            console.log("Nuevo usuario en la nube. Iniciando sistema limpio en $0.");
-            
-            // Set empty initial state to bypass mock templates
-            setAssetsState({ total: 0, categories: ACTIVOS_DATA.categories.map(c => ({ ...c, total: 0, items: [] })) });
-            setDebtsState([]);
-            setIngresosVariablesState([]);
-            setEgresosVariablesState([]);
-            setHistoricalFlowsState([]);
-            setMonthlyDetailsState({});
-          } else {
-            // Existing user: Load all database states
-            setAssetsState(dbData.assetsState);
-            setDebtsState(adjustDebtsPaidInstallments(dbData.debtsState));
-            setIngresosVariablesState(dbData.ingresosVariablesState);
-            setEgresosVariablesState(dbData.egresosVariablesState);
-            setHistoricalFlowsState(dbData.historicalFlowsState);
-            setMonthlyDetailsState(dbData.monthlyDetailsState);
-          }
-        } catch (err) {
-          console.error("Error sincronizando base de datos Supabase:", err);
-          alert("Error al cargar los datos financieros de la nube. Utilizando modo local temporalmente.");
-        } finally {
-          setIsDataLoading(false);
+        const hasCloudData =
+          (dbData.assetsState.categories.some(c => c.items.length > 0)) ||
+          (dbData.debtsState.length > 0) ||
+          (dbData.ingresosVariablesState.length > 0) ||
+          (dbData.egresosVariablesState.length > 0) ||
+          (dbData.historicalFlowsState.length > 0) ||
+          (Object.keys(dbData.monthlyDetailsState).some(m =>
+            dbData.monthlyDetailsState[m].ingresos.length > 0 ||
+            dbData.monthlyDetailsState[m].egresos.length > 0
+          ));
+
+        if (!hasCloudData) {
+          setAssetsState({ total: 0, categories: ACTIVOS_DATA.categories.map(c => ({ ...c, total: 0, items: [] })) });
+          setDebtsState([]);
+          setIngresosVariablesState([]);
+          setEgresosVariablesState([]);
+          setHistoricalFlowsState([]);
+          setMonthlyDetailsState({});
+        } else {
+          setAssetsState(dbData.assetsState);
+          setDebtsState(adjustDebtsPaidInstallments(dbData.debtsState));
+          setIngresosVariablesState(dbData.ingresosVariablesState);
+          setEgresosVariablesState(dbData.egresosVariablesState);
+          setHistoricalFlowsState(dbData.historicalFlowsState);
+          setMonthlyDetailsState(dbData.monthlyDetailsState);
         }
-      };
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error sincronizando base de datos Cloudflare D1:", err);
+        if (err?.status === 401) {
+          setCurrentUser(null);
+          setShowLogin(true);
+        } else {
+          alert(err?.message || "Error al cargar los datos financieros de la nube. Intenta recargar.");
+        }
+      } finally {
+        clearTimeout(slowTimer);
+        if (!cancelled) {
+          setIsDataLoading(false);
+          setIsSlowLoading(false);
+        }
+      }
+    };
 
-      syncCloudData();
-    }
-  }, [currentUser]);
+    syncCloudData();
+    return () => {
+      cancelled = true;
+      clearTimeout(slowTimer);
+    };
+  }, [currentUser?.id, currentUser?.provider, syncRetryNonce]);
 
   // Local Storage Sync Effects (Only run for Demo/Local Users)
   useEffect(() => {
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       localStorage.setItem('assets_data', JSON.stringify(assetsState));
     }
   }, [assetsState, currentUser]);
 
   useEffect(() => {
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       localStorage.setItem('debts_data', JSON.stringify(debtsState));
     }
   }, [debtsState, currentUser]);
 
 
   useEffect(() => {
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       localStorage.setItem('ingresos_variables', JSON.stringify(ingresosVariablesState));
     }
   }, [ingresosVariablesState, currentUser]);
 
   useEffect(() => {
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       localStorage.setItem('egresos_variables', JSON.stringify(egresosVariablesState));
     }
   }, [egresosVariablesState, currentUser]);
 
   useEffect(() => {
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       localStorage.setItem('historical_flows', JSON.stringify(historicalFlowsState));
     }
   }, [historicalFlowsState, currentUser]);
 
   useEffect(() => {
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       localStorage.setItem('monthly_details', JSON.stringify(monthlyDetailsState));
     }
   }, [monthlyDetailsState, currentUser]);
@@ -1066,19 +1034,13 @@ export default function App() {
   }, [theme, currentUser]);
 
   useEffect(() => {
-    if (currentUser && currentUser.provider !== 'local_demo') {
+    if (currentUser && currentUser.provider === 'cloud') {
       const email = currentUser.email;
       if (email === 'contacto@ganancy.cl' || email === 'metincacontacto@gmail.com') {
         if (currentUser.subscription_status !== 'plan_completo') {
-          const updated = { ...currentUser, subscription_status: 'plan_completo' };
-          setCurrentUser(updated);
-          localStorage.setItem('currentUser', JSON.stringify(updated));
-          return;
+          setCurrentUser(prev => prev ? { ...prev, subscription_status: 'plan_completo' } : prev);
         }
       }
-      localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    } else {
-      localStorage.removeItem('currentUser');
     }
   }, [currentUser]);
 
@@ -1110,14 +1072,10 @@ export default function App() {
         changed = true;
 
         // If logged in, update database in background
-        if (currentUser && currentUser.provider === 'supabase') {
-          supabase
-            .from('deudas')
-            .update({ details: updatedDetails })
-            .eq('id', debt.id)
-            .then(({ error }) => {
-              if (error) console.error("Error patching debt details in background:", error);
-            });
+        if (currentUser && currentUser.provider === 'cloud') {
+          updateDebtApi({ id: debt.id, details: updatedDetails }).catch((error) => {
+            console.error("Error patching debt details in background:", error);
+          });
         }
 
         return {
@@ -1203,34 +1161,27 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        await supabase.auth.signOut();
+        await apiFetch('/api/auth/logout', { method: 'POST' });
       } catch (err) {
         console.error("Error al cerrar sesión:", err);
       }
     }
+    localStorage.removeItem('currentUser');
+    setIsDataLoading(false);
+    setIsSlowLoading(false);
     setCurrentUser(null);
   };
 
   const handleUpdateSubscriptionStatus = (newStatus) => {
-    setCurrentUser(prev => {
-      if (!prev) return null;
-      const updated = { ...prev, subscription_status: newStatus };
-      localStorage.setItem('currentUser', JSON.stringify(updated));
-      return updated;
-    });
+    setCurrentUser(prev => (prev ? { ...prev, subscription_status: newStatus } : null));
   };
 
   const handleUpdateProfile = async (updatedFields) => {
-    setCurrentUser(prev => {
-      if (!prev) return null;
-      const updated = { ...prev, ...updatedFields };
-      localStorage.setItem('currentUser', JSON.stringify(updated));
-      return updated;
-    });
+    setCurrentUser(prev => (prev ? { ...prev, ...updatedFields } : null));
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
         const updatePayload = {};
         if (updatedFields.displayName !== undefined) {
@@ -1240,16 +1191,10 @@ export default function App() {
         if (updatedFields.photoURL !== undefined) {
           updatePayload.avatar_url = updatedFields.photoURL;
         }
-        updatePayload.updated_at = new Date().toISOString();
-
-        const { error } = await supabase
-          .from('profiles')
-          .update(updatePayload)
-          .eq('id', currentUser.id);
-
-        if (error) throw error;
+        await updateUserProfileApi(updatePayload);
       } catch (err) {
-        console.error("Error al actualizar perfil en Supabase:", err);
+        console.error("Error al actualizar perfil en Cloudflare D1:", err);
+        throw err;
       }
     }
   };
@@ -1315,17 +1260,8 @@ export default function App() {
     if (window.confirm("¿Deseas cargar la plantilla de demostración de GANANCY? Esto reemplazará todos tus datos actuales de la nube.")) {
       setIsDataLoading(true);
       try {
-        if (currentUser.provider === 'supabase') {
-          // Clear current tables first to avoid unique constraints conflicts
-          await supabase.from('activos').delete().eq('user_id', currentUser.id);
-          await supabase.from('deudas').delete().eq('user_id', currentUser.id);
-          await supabase.from('ingresos_egresos_fijos').delete().eq('user_id', currentUser.id);
-          await supabase.from('flujos_historicos').delete().eq('user_id', currentUser.id);
-          await supabase.from('detalles_mensuales').delete().eq('user_id', currentUser.id);
-
-          await initializeDefaultUserData(currentUser.id);
-          const dbData = await fetchAllUserData(currentUser.id);
-          
+        if (currentUser.provider === 'cloud') {
+          const dbData = await initializeDefaultUserData();
           setAssetsState(dbData.assetsState);
           setDebtsState(adjustDebtsPaidInstallments(dbData.debtsState));
           setIngresosVariablesState(dbData.ingresosVariablesState);
@@ -1380,12 +1316,8 @@ export default function App() {
     if (window.confirm("⚠️ ¿Estás completamente seguro de que deseas vaciar tu balance y volver a $0? Esto eliminará todos tus activos, deudas y flujos de forma permanente.")) {
       setIsDataLoading(true);
       try {
-        if (currentUser && currentUser.provider === 'supabase') {
-          await supabase.from('activos').delete().eq('user_id', currentUser.id);
-          await supabase.from('deudas').delete().eq('user_id', currentUser.id);
-          await supabase.from('ingresos_egresos_fijos').delete().eq('user_id', currentUser.id);
-          await supabase.from('flujos_historicos').delete().eq('user_id', currentUser.id);
-          await supabase.from('detalles_mensuales').delete().eq('user_id', currentUser.id);
+        if (currentUser && currentUser.provider === 'cloud') {
+          await clearAllUserData();
         }
         
         // Wipe local React states
@@ -1440,22 +1372,15 @@ export default function App() {
     const taggedName = tagWithActiveContext(name, explicitContext);
     let newId = "asset_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { data, error } = await supabase
-          .from('activos')
-          .insert({
-            user_id: currentUser.id,
-            category_id: catId,
-            category_name: assetsState.categories.find(c => c.id === catId)?.name || 'Otros',
-            name: taggedName,
-            value
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        newId = data.id;
+        const saved = await createAssetApi({
+          category_id: catId,
+          category_name: assetsState.categories.find(c => c.id === catId)?.name || 'Otros',
+          name: taggedName,
+          value
+        });
+        newId = saved.id;
       } catch (err) {
         console.error("Error al guardar activo en la nube:", err);
         alert("No se pudo guardar el activo en la base de datos.");
@@ -1481,14 +1406,9 @@ export default function App() {
     const cat = assetsState.categories.find(c => c.id === catId);
     const item = cat?.items[index];
 
-    if (currentUser && currentUser.provider === 'supabase' && item && item.id) {
+    if (currentUser && currentUser.provider === 'cloud' && item && item.id) {
       try {
-        const { error } = await supabase
-          .from('activos')
-          .update({ name, value })
-          .eq('id', item.id);
-
-        if (error) throw error;
+        await updateAssetApi({ id: item.id, name, value });
       } catch (err) {
         console.error("Error al editar activo en la nube:", err);
         alert("No se pudo actualizar el activo en la base de datos.");
@@ -1514,14 +1434,9 @@ export default function App() {
     const cat = assetsState.categories.find(c => c.id === catId);
     const item = cat?.items[index];
 
-    if (currentUser && currentUser.provider === 'supabase' && item && item.id) {
+    if (currentUser && currentUser.provider === 'cloud' && item && item.id) {
       try {
-        const { error } = await supabase
-          .from('activos')
-          .delete()
-          .eq('id', item.id);
-
-        if (error) throw error;
+        await deleteAssetApi(item.id);
       } catch (err) {
         console.error("Error al eliminar activo en la nube:", err);
         alert("No se pudo eliminar el activo de la base de datos.");
@@ -1571,30 +1486,23 @@ export default function App() {
       detailsWithMeta += `\n[StartDate: ${debtData.fechaInicio}]`;
     }
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { data, error } = await supabase
-          .from('deudas')
-          .insert({
-            user_id: currentUser.id,
-            name: taggedName,
-            total_original: totalOriginal,
-            interes,
-            total,
-            cuota_actual: debtData.cuotaActual,
-            cuotas_totales: debtData.cuotasTotales,
-            monto_mensual: debtData.montoMensual,
-            prepago: debtData.prepago,
-            completed: debtData.cuotaActual === debtData.cuotasTotales,
-            details: detailsWithMeta,
-            tipo,
-            fecha_vencimiento: debtData.fechaVencimiento || null,
-            cuotas
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
+        const data = await createDebtApi({
+          name: taggedName,
+          total_original: totalOriginal,
+          interes,
+          total,
+          cuota_actual: debtData.cuotaActual,
+          cuotas_totales: debtData.cuotasTotales,
+          monto_mensual: debtData.montoMensual,
+          prepago: debtData.prepago,
+          completed: debtData.cuotaActual === debtData.cuotasTotales,
+          details: detailsWithMeta,
+          tipo,
+          fecha_vencimiento: debtData.fechaVencimiento || null,
+          cuotas
+        });
         newId = data.id;
       } catch (err) {
         console.error("Error al guardar deuda en la nube:", err);
@@ -1667,28 +1575,24 @@ export default function App() {
       }
     }
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('deudas')
-          .update({
-            name: debtData.name,
-            total_original: totalOriginal,
-            interes,
-            total,
-            cuota_actual: debtData.cuotaActual,
-            cuotas_totales: debtData.cuotasTotales,
-            monto_mensual: debtData.montoMensual,
-            prepago: debtData.prepago,
-            completed: debtData.cuotaActual === debtData.cuotasTotales,
-            details: finalDetails,
-            tipo,
-            fecha_vencimiento: debtData.fechaVencimiento || null,
-            cuotas: newCuotas
-          })
-          .eq('id', id);
-
-        if (error) throw error;
+        await updateDebtApi({
+          id,
+          name: debtData.name,
+          total_original: totalOriginal,
+          interes,
+          total,
+          cuota_actual: debtData.cuotaActual,
+          cuotas_totales: debtData.cuotasTotales,
+          monto_mensual: debtData.montoMensual,
+          prepago: debtData.prepago,
+          completed: debtData.cuotaActual === debtData.cuotasTotales,
+          details: finalDetails,
+          tipo,
+          fecha_vencimiento: debtData.fechaVencimiento || null,
+          cuotas: newCuotas
+        });
       } catch (err) {
         console.error("Error al actualizar deuda en la nube:", err);
         alert("No se pudo actualizar la deuda en la base de datos.");
@@ -1723,14 +1627,9 @@ export default function App() {
   };
 
   const deleteDebt = async (id) => {
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('deudas')
-          .delete()
-          .eq('id', id);
-
-        if (error) throw error;
+        await deleteDebtApi(id);
       } catch (err) {
         console.error("Error al borrar deuda en la nube:", err);
         alert("No se pudo eliminar la deuda de la base de datos.");
@@ -1780,18 +1679,14 @@ export default function App() {
     const paidCount = newCuotas.filter(Boolean).length;
     const completed = paidCount === current.cuotasTotales;
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('deudas')
-          .update({
-            cuotas: newCuotas,
-            cuota_actual: paidCount,
-            completed
-          })
-          .eq('id', debtId);
-
-        if (error) throw error;
+        await updateDebtApi({
+          id: debtId,
+          cuotas: newCuotas,
+          cuota_actual: paidCount,
+          completed
+        });
       } catch (err) {
         console.error("Error al alternar estado de cuota:", err);
         alert("No se pudo actualizar la cuota en la base de datos.");
@@ -1821,16 +1716,10 @@ export default function App() {
     let newId = "var_inc_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
     const taggedName = tagWithActiveContext(name, explicitContext);
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { data, error } = await supabase
-          .from('ingresos_egresos_fijos')
-          .insert({ user_id: currentUser.id, type: 'ingreso_variable', name: taggedName, value })
-          .select()
-          .single();
-
-        if (error) throw error;
-        newId = data.id;
+        const saved = await createFixedItemApi({ type: 'ingreso_variable', name: taggedName, value });
+        newId = saved.id;
       } catch (err) {
         console.error("Error al guardar ingreso variable:", err);
         alert("No se pudo guardar el ingreso variable.");
@@ -1841,14 +1730,9 @@ export default function App() {
   };
 
   const editVariableIncome = async (id, name, value) => {
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('ingresos_egresos_fijos')
-          .update({ name, value })
-          .eq('id', id);
-
-        if (error) throw error;
+        await updateFixedItemApi({ id, name, value });
       } catch (err) {
         console.error("Error al editar ingreso variable:", err);
         alert("No se pudo actualizar el ingreso.");
@@ -1859,14 +1743,9 @@ export default function App() {
   };
 
   const deleteVariableIncome = async (id) => {
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('ingresos_egresos_fijos')
-          .delete()
-          .eq('id', id);
-
-        if (error) throw error;
+        await deleteFixedItemApi(id);
       } catch (err) {
         console.error("Error al eliminar ingreso variable:", err);
         alert("No se pudo eliminar el ingreso.");
@@ -1883,16 +1762,10 @@ export default function App() {
     let newId = "var_exp_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
     const taggedName = tagWithActiveContext(name, explicitContext);
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { data, error } = await supabase
-          .from('ingresos_egresos_fijos')
-          .insert({ user_id: currentUser.id, type: 'egreso_variable', name: taggedName, value })
-          .select()
-          .single();
-
-        if (error) throw error;
-        newId = data.id;
+        const saved = await createFixedItemApi({ type: 'egreso_variable', name: taggedName, value });
+        newId = saved.id;
       } catch (err) {
         console.error("Error al guardar egreso variable:", err);
         alert("No se pudo guardar el egreso variable.");
@@ -1903,14 +1776,9 @@ export default function App() {
   };
 
   const editVariableExpense = async (id, name, value) => {
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('ingresos_egresos_fijos')
-          .update({ name, value })
-          .eq('id', id);
-
-        if (error) throw error;
+        await updateFixedItemApi({ id, name, value });
       } catch (err) {
         console.error("Error al editar egreso variable:", err);
         alert("No se pudo actualizar el egreso.");
@@ -1921,14 +1789,9 @@ export default function App() {
   };
 
   const deleteVariableExpense = async (id) => {
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('ingresos_egresos_fijos')
-          .delete()
-          .eq('id', id);
-
-        if (error) throw error;
+        await deleteFixedItemApi(id);
       } catch (err) {
         console.error("Error al eliminar egreso variable:", err);
         alert("No se pudo eliminar el egreso.");
@@ -2086,33 +1949,29 @@ export default function App() {
       balance: totalIncomesCopied - totalExpensesCopied
     };
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error } = await supabase
-          .from('flujos_historicos')
-          .insert({
-            user_id: currentUser.id,
-            month: monthName,
-            q,
-            ingresos: totalIncomesCopied,
-            egresos: totalExpensesCopied,
-            balance: totalIncomesCopied - totalExpensesCopied
-          });
-        if (error) throw error;
+        await createFlowApi({
+          month: monthName,
+          q,
+          ingresos: totalIncomesCopied,
+          egresos: totalExpensesCopied,
+          balance: totalIncomesCopied - totalExpensesCopied
+        });
       } catch (err) {
-        console.error("Error al insertar mes en Supabase:", err);
+        console.error("Error al insertar mes en D1:", err);
         alert("No se pudo agregar el mes en la base de datos.");
         return false;
       }
     }
 
-    // Inyectar ítems seleccionados en Supabase si está conectado
-    if (currentUser && currentUser.provider === 'supabase') {
+    // Inyectar ítems seleccionados en D1 si está conectado
+    let createdCloudTxs = null;
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
         const txsToInsert = [];
         incomesToCopy.forEach(item => {
           txsToInsert.push({
-            user_id: currentUser.id,
             month: monthName,
             type: 'ingreso',
             name: item.name,
@@ -2124,7 +1983,6 @@ export default function App() {
         });
         expensesToCopy.forEach(item => {
           txsToInsert.push({
-            user_id: currentUser.id,
             month: monthName,
             type: 'egreso',
             name: item.name,
@@ -2136,13 +1994,10 @@ export default function App() {
         });
 
         if (txsToInsert.length > 0) {
-          const { error: txsErr } = await supabase
-            .from('detalles_mensuales')
-            .insert(txsToInsert);
-          if (txsErr) throw txsErr;
+          createdCloudTxs = await createDetailsBatchApi(txsToInsert);
         }
       } catch (err) {
-        console.error("Error al pre-poblar transacciones fijas en Supabase:", err);
+        console.error("Error al pre-poblar transacciones fijas en D1:", err);
       }
     }
 
@@ -2166,6 +2021,16 @@ export default function App() {
 
     setMonthlyDetailsState(prev => {
       if (prev[monthName]) return prev;
+
+      if (Array.isArray(createdCloudTxs) && createdCloudTxs.length > 0) {
+        return {
+          ...prev,
+          [monthName]: {
+            ingresos: createdCloudTxs.filter(t => t.type === 'ingreso'),
+            egresos: createdCloudTxs.filter(t => t.type === 'egreso'),
+          },
+        };
+      }
       
       const incomes = incomesToCopy.map(item => ({
         id: "tx_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9),
@@ -2203,23 +2068,12 @@ export default function App() {
   const deleteHistoricalMonth = async (monthName) => {
     if (!monthName) return false;
     
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
-        const { error: flowErr } = await supabase
-          .from('flujos_historicos')
-          .delete()
-          .eq('user_id', currentUser.id)
-          .eq('month', monthName);
-        if (flowErr) throw flowErr;
-
-        const { error: txsErr } = await supabase
-          .from('detalles_mensuales')
-          .delete()
-          .eq('user_id', currentUser.id)
-          .eq('month', monthName);
-        if (txsErr) throw txsErr;
+        await deleteFlowByMonthApi(monthName);
+        await deleteDetailsByMonthApi(monthName);
       } catch (err) {
-        console.error("Error al eliminar mes y transacciones en Supabase:", err);
+        console.error("Error al eliminar mes y transacciones en D1:", err);
         alert("No se pudo eliminar el mes en la base de datos.");
         return false;
       }
@@ -2244,22 +2098,19 @@ export default function App() {
       if (action === "delete") {
         const exclusionName = `__EXCLUDED__${data.id}`;
         
-        if (currentUser && currentUser.provider === 'supabase') {
+        if (currentUser && currentUser.provider === 'cloud') {
           try {
-            await supabase
-              .from('detalles_mensuales')
-              .insert({
-                user_id: currentUser.id,
-                month,
-                type: type === 'ingresos' ? 'ingreso' : 'egreso',
-                name: exclusionName,
-                value: 0,
-                paid: false,
-                is_variable: false,
-                due_date: null
-              });
+            await createDetailApi({
+              month,
+              type: type === 'ingresos' ? 'ingreso' : 'egreso',
+              name: exclusionName,
+              value: 0,
+              paid: false,
+              is_variable: false,
+              due_date: null
+            });
           } catch (err) {
-            console.error("Error al guardar exclusión de deuda en Supabase:", err);
+            console.error("Error al guardar exclusión de deuda en D1:", err);
           }
         }
         
@@ -2291,37 +2142,33 @@ export default function App() {
         
         let newMonth = month;
         
-        if (currentUser && currentUser.provider === 'supabase') {
+        if (currentUser && currentUser.provider === 'cloud') {
           try {
-            await supabase
-              .from('detalles_mensuales')
-              .insert([
-                {
-                  user_id: currentUser.id,
-                  month,
-                  type: type === 'ingresos' ? 'ingreso' : 'egreso',
-                  name: exclusionName,
-                  value: 0,
-                  paid: false,
-                  is_variable: false,
-                  due_date: null
-                },
-                {
-                  user_id: currentUser.id,
-                  month: newMonth,
-                  type: type === 'ingresos' ? 'ingreso' : 'egreso',
-                  name: taggedName,
-                  value: data.item.value,
-                  paid: data.item.paid !== undefined ? data.item.paid : false,
-                  is_variable: data.item.isVariable,
-                  due_date: data.item.dueDate || null,
-                  reminder_enabled: data.item.reminderEnabled || false,
-                  reminder_email: data.item.reminderEmail || "",
-                  reminder_time: data.item.reminderTime || "3_days_before"
-                }
-              ]);
+            await createDetailsBatchApi([
+              {
+                month,
+                type: type === 'ingresos' ? 'ingreso' : 'egreso',
+                name: exclusionName,
+                value: 0,
+                paid: false,
+                is_variable: false,
+                due_date: null
+              },
+              {
+                month: newMonth,
+                type: type === 'ingresos' ? 'ingreso' : 'egreso',
+                name: taggedName,
+                value: data.item.value,
+                paid: data.item.paid !== undefined ? data.item.paid : false,
+                is_variable: data.item.isVariable,
+                due_date: data.item.dueDate || null,
+                reminder_enabled: data.item.reminderEnabled || false,
+                reminder_email: data.item.reminderEmail || "",
+                reminder_time: data.item.reminderTime || "3_days_before"
+              }
+            ]);
           } catch (err) {
-            console.error("Error al editar deuda virtual en Supabase:", err);
+            console.error("Error al editar deuda virtual en D1:", err);
           }
         }
         
@@ -2399,9 +2246,8 @@ export default function App() {
                 const totalEgresos = (newDetails[month].egresos || []).reduce((sum, it) => sum + it.value, 0);
                 const balance = totalIngresos - totalEgresos;
                 
-                if (currentUser && currentUser.provider === 'supabase') {
-                  supabase.from('flujos_historicos').update({ ingresos: totalIngresos, egresos: totalEgresos, balance }).eq('user_id', currentUser.id).eq('month', month)
-                    .then(({ error }) => { if (error) console.error(error); });
+                if (currentUser && currentUser.provider === 'cloud') {
+                  updateFlowApi({ month, ingresos: totalIngresos, egresos: totalEgresos, balance }).catch(console.error);
                 }
                 return { ...f, ingresos: totalIngresos, egresos: totalEgresos, balance };
               } else if (newMonth !== month && f.month === newMonth) {
@@ -2409,9 +2255,8 @@ export default function App() {
                 const totalEgresos = (newDetails[newMonth].egresos || []).reduce((sum, it) => sum + it.value, 0);
                 const balance = totalIngresos - totalEgresos;
                 
-                if (currentUser && currentUser.provider === 'supabase') {
-                  supabase.from('flujos_historicos').update({ ingresos: totalIngresos, egresos: totalEgresos, balance }).eq('user_id', currentUser.id).eq('month', newMonth)
-                    .then(({ error }) => { if (error) console.error(error); });
+                if (currentUser && currentUser.provider === 'cloud') {
+                  updateFlowApi({ month: newMonth, ingresos: totalIngresos, egresos: totalEgresos, balance }).catch(console.error);
                 }
                 return { ...f, ingresos: totalIngresos, egresos: totalEgresos, balance };
               }
@@ -2447,69 +2292,46 @@ export default function App() {
 
     let newId = "tx_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
 
-    if (currentUser && currentUser.provider === 'supabase') {
+    if (currentUser && currentUser.provider === 'cloud') {
       try {
         if (action === "add") {
           const taggedName = tagWithActiveContext(data.name, data.context);
-          const { data: res, error } = await supabase
-            .from('detalles_mensuales')
-            .insert({
-              user_id: currentUser.id,
-              month,
-              type: type === 'ingresos' ? 'ingreso' : 'egreso',
-              name: taggedName,
-              value: data.value,
-              paid: data.paid !== undefined ? data.paid : false,
-              is_variable: data.isVariable !== undefined ? data.isVariable : true,
-              due_date: data.dueDate || null,
-              reminder_enabled: data.reminderEnabled || false,
-              reminder_email: data.reminderEmail || "",
-              reminder_time: data.reminderTime || "3_days_before",
-              receipt_url: data.receiptUrl || null
-            })
-            .select()
-            .single();
-
-          if (error) throw error;
+          const res = await createDetailApi({
+            month,
+            type: type === 'ingresos' ? 'ingreso' : 'egreso',
+            name: taggedName,
+            value: data.value,
+            paid: data.paid !== undefined ? data.paid : false,
+            is_variable: data.isVariable !== undefined ? data.isVariable : true,
+            due_date: data.dueDate || null,
+            reminder_enabled: data.reminderEnabled || false,
+            reminder_email: data.reminderEmail || "",
+            reminder_time: data.reminderTime || "3_days_before",
+            receipt_url: data.receiptUrl || null
+          });
           newId = res.id;
         } else if (action === "edit" && item && item.id) {
           const taggedName = tagWithActiveContext(data.item.name, data.item.context);
-          
-          let newMonth = month;
-          const { error } = await supabase
-            .from('detalles_mensuales')
-            .update({
-              month: newMonth,
-              name: taggedName,
-              value: data.item.value,
-              paid: data.item.paid !== undefined ? data.item.paid : item.paid,
-              is_variable: data.item.isVariable,
-              due_date: data.item.dueDate || null,
-              reminder_enabled: data.item.reminderEnabled || false,
-              reminder_email: data.item.reminderEmail || "",
-              reminder_time: data.item.reminderTime || "3_days_before"
-            })
-            .eq('id', item.id);
-
-          if (error) throw error;
+          await updateDetailApi({
+            id: item.id,
+            month,
+            name: taggedName,
+            value: data.item.value,
+            paid: data.item.paid !== undefined ? data.item.paid : item.paid,
+            is_variable: data.item.isVariable,
+            due_date: data.item.dueDate || null,
+            reminder_enabled: data.item.reminderEnabled || false,
+            reminder_email: data.item.reminderEmail || "",
+            reminder_time: data.item.reminderTime || "3_days_before"
+          });
         } else if (action === "delete" && item && item.id) {
-          const { error } = await supabase
-            .from('detalles_mensuales')
-            .delete()
-            .eq('id', item.id);
-
-          if (error) throw error;
+          await deleteDetailApi(item.id);
         } else if (action === "toggle" && item && item.id) {
-          const { error } = await supabase
-            .from('detalles_mensuales')
-            .update({ paid: !item.paid })
-            .eq('id', item.id);
-
-          if (error) throw error;
+          await updateDetailApi({ id: item.id, paid: !item.paid });
         }
       } catch (err) {
         console.error("Error al modificar transacción en detalles_mensuales:", err);
-        alert(`Ocurrió un error al guardar la transacción en la nube: ${err.message || err.details || err}`);
+        alert(`Ocurrió un error al guardar la transacción en la nube: ${err.message || err}`);
         return;
       }
     }
@@ -2550,9 +2372,8 @@ export default function App() {
               const totalEgresos = updatedMonthDetails.egresos.reduce((sum, it) => sum + it.value, 0);
               const balance = totalIngresos - totalEgresos;
 
-              if (currentUser && currentUser.provider === 'supabase') {
-                supabase.from('flujos_historicos').update({ ingresos: totalIngresos, egresos: totalEgresos, balance }).eq('user_id', currentUser.id).eq('month', month)
-                  .then(({ error: flowsErr }) => { if (flowsErr) console.error(flowsErr); });
+              if (currentUser && currentUser.provider === 'cloud') {
+                updateFlowApi({ month, ingresos: totalIngresos, egresos: totalEgresos, balance }).catch(console.error);
               }
               return { ...f, ingresos: totalIngresos, egresos: totalEgresos, balance };
             }
@@ -2596,9 +2417,8 @@ export default function App() {
               const totalEgresos = updatedMonthDetails.egresos.reduce((sum, it) => sum + it.value, 0);
               const balance = totalIngresos - totalEgresos;
 
-              if (currentUser && currentUser.provider === 'supabase') {
-                supabase.from('flujos_historicos').update({ ingresos: totalIngresos, egresos: totalEgresos, balance }).eq('user_id', currentUser.id).eq('month', month)
-                  .then(({ error: flowsErr }) => { if (flowsErr) console.error(flowsErr); });
+              if (currentUser && currentUser.provider === 'cloud') {
+                updateFlowApi({ month, ingresos: totalIngresos, egresos: totalEgresos, balance }).catch(console.error);
               }
               return { ...f, ingresos: totalIngresos, egresos: totalEgresos, balance };
             }
@@ -2631,9 +2451,8 @@ export default function App() {
               const totalEgresos = updatedMonthDetails.egresos.reduce((sum, it) => sum + it.value, 0);
               const balance = totalIngresos - totalEgresos;
 
-              if (currentUser && currentUser.provider === 'supabase') {
-                supabase.from('flujos_historicos').update({ ingresos: totalIngresos, egresos: totalEgresos, balance }).eq('user_id', currentUser.id).eq('month', month)
-                  .then(({ error: flowsErr }) => { if (flowsErr) console.error(flowsErr); });
+              if (currentUser && currentUser.provider === 'cloud') {
+                updateFlowApi({ month, ingresos: totalIngresos, egresos: totalEgresos, balance }).catch(console.error);
               }
               return { ...f, ingresos: totalIngresos, egresos: totalEgresos, balance };
             }
@@ -2794,29 +2613,19 @@ export default function App() {
             onSaveLanding={async (newData) => {
               setLandingPageData(newData);
               localStorage.setItem('landing_page_data', JSON.stringify(newData));
-              if (isSupabaseConfigured) {
-                try {
-                  const { error } = await supabase
-                    .from('landing_config')
-                    .upsert({ id: 'default', data: newData });
-                  if (error) console.error("Error al persistir la landing en Supabase:", error);
-                } catch (e) {
-                  console.error("Excepción al persistir la landing:", e);
-                }
+              try {
+                await saveLandingConfigApi(newData);
+              } catch (e) {
+                console.error("Error al persistir la landing en D1:", e);
               }
             }}
             onResetLanding={async () => {
               setLandingPageData(LANDING_PAGE_DEFAULTS);
               localStorage.removeItem('landing_page_data');
-              if (isSupabaseConfigured) {
-                try {
-                  const { error } = await supabase
-                    .from('landing_config')
-                    .upsert({ id: 'default', data: LANDING_PAGE_DEFAULTS });
-                  if (error) console.error("Error al resetear la landing en Supabase:", error);
-                } catch (e) {
-                  console.error("Excepción al resetear la landing:", e);
-                }
+              try {
+                await saveLandingConfigApi(LANDING_PAGE_DEFAULTS);
+              } catch (e) {
+                console.error("Error al resetear la landing en D1:", e);
               }
             }}
             onNavigateBack={() => setActiveTab("dashboard")}
@@ -2830,14 +2639,13 @@ export default function App() {
     }
   };
 
-  // Páginas legales con URL propia (para que Paddle pueda visitarlas directamente
-  // durante la aprobación de dominio) — se sirven sin esperar la sesión de Supabase.
+  // Páginas legales con URL propia — se sirven sin esperar sesión.
   const legalRouteMatch = window.location.pathname.match(/^\/(terminos|privacidad|reembolsos)\/?$/i);
   if (legalRouteMatch) {
     return <LegalPageView page={legalRouteMatch[1].toLowerCase()} />;
   }
 
-  // Render Auth Loader Screen
+  // Render Auth Loader Screen (con salida segura si tarda más de 6 s)
   if (isDataLoading) {
     return (
       <div style={{
@@ -2848,11 +2656,49 @@ export default function App() {
         height: '100vh',
         background: 'var(--bg-app, #0f172a)',
         color: '#f8fafc',
-        fontFamily: 'system-ui, sans-serif'
+        fontFamily: 'system-ui, sans-serif',
+        padding: '24px',
+        textAlign: 'center'
       }}>
         <Loader className="spin-icon" size={48} style={{ color: 'var(--accent, #3b82f6)', marginBottom: '16px' }} />
         <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: '600' }}>Sincronizando datos en la nube...</h3>
         <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary, #94a3b8)' }}>Cargando tu información financiera segura</p>
+        {isSlowLoading && (
+          <div style={{ marginTop: '24px', display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button
+              type="button"
+              onClick={() => setSyncRetryNonce(n => n + 1)}
+              style={{
+                padding: '10px 18px',
+                borderRadius: '10px',
+                border: '1px solid rgba(59,130,246,0.5)',
+                background: 'rgba(59,130,246,0.18)',
+                color: '#f8fafc',
+                fontSize: '13px',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
+            >
+              Reintentar
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{
+                padding: '10px 18px',
+                borderRadius: '10px',
+                border: '1px solid rgba(148,163,184,0.35)',
+                background: 'transparent',
+                color: '#cbd5e1',
+                fontSize: '13px',
+                fontWeight: '500',
+                cursor: 'pointer'
+              }}
+            >
+              Cerrar sesión / Volver al inicio
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -3803,7 +3649,7 @@ export default function App() {
                   <div>
                     <strong style={{ display: 'block', fontSize: '14px', marginBottom: '4px', color: 'var(--text-primary)' }}>¿Mis datos están seguros?</strong>
                     <span style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                      Sí, la seguridad es nuestra prioridad. Usamos Supabase con encriptación SSL y políticas de seguridad avanzadas para proteger toda tu información financiera.
+                      Sí, la seguridad es nuestra prioridad. Usamos infraestructura en la nube de Cloudflare con cifrado TLS y aislamiento estricto por cuenta para proteger toda tu información financiera.
                     </span>
                   </div>
                   <div>

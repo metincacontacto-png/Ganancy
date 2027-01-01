@@ -1,43 +1,28 @@
 // Cloudflare Pages Function — Cancela la suscripción activa del usuario en Mercado Pago Chile
 // Ruta: POST /api/mp-cancel-subscription
 
-import { createClient } from "@supabase/supabase-js";
-
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
+import { requireAuth } from "./_lib/auth.js";
+import { jsonResponse } from "./_lib/http.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!env?.MP_ACCESS_TOKEN) {
       return jsonResponse({ error: "Mercado Pago no está configurado en el servidor." }, 503);
     }
 
-    const authHeader = request.headers.get("authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (!token) {
-      return jsonResponse({ error: "Sesión requerida." }, 401);
-    }
+    const auth = await requireAuth(request, env);
+    if (auth.response) return auth.response;
 
-    const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
-    const { data: authData, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !authData?.user) {
-      return jsonResponse({ error: "Sesión inválida o expirada." }, 401);
-    }
+    const userId = auth.user.id;
+    const profile = await env.DB.prepare(
+      "SELECT mp_preapproval_id, mp_status FROM users WHERE id = ? LIMIT 1",
+    )
+      .bind(userId)
+      .first();
 
-    const userId = authData.user.id;
-    const { data: profile, error: profErr } = await supabase
-      .from("profiles")
-      .select("mp_preapproval_id, mp_status")
-      .eq("id", userId)
-      .single();
-
-    if (profErr || !profile?.mp_preapproval_id) {
+    if (!profile?.mp_preapproval_id) {
       return jsonResponse(
         { error: "No encontramos una suscripción activa en Mercado Pago asociada a tu cuenta." },
         404,
@@ -69,16 +54,11 @@ export async function onRequestPost(context) {
       );
     }
 
-    // Cancela cobros futuros en Mercado Pago; mantenemos constancia en mp_status = 'cancelled'
-    const { error: updErr } = await supabase
-      .from("profiles")
-      .update({
-        mp_status: "cancelled",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", userId);
-
-    if (updErr) throw updErr;
+    await env.DB.prepare(
+      "UPDATE users SET mp_status = 'cancelled', updated_at = ? WHERE id = ?",
+    )
+      .bind(new Date().toISOString(), userId)
+      .run();
 
     return jsonResponse({
       cancelled: true,

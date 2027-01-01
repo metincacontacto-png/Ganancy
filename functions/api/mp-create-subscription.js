@@ -2,11 +2,10 @@
 // Ruta: POST /api/mp-create-subscription
 //
 // Variables de entorno requeridas en Cloudflare Pages (Secrets):
-//   MP_ACCESS_TOKEN           (Access Token de Producción APP_USR-...)
-//   SUPABASE_URL
-//   SUPABASE_SERVICE_ROLE_KEY
+//   MP_ACCESS_TOKEN   (Access Token de Producción APP_USR-...)
 
-import { createClient } from "@supabase/supabase-js";
+import { requireAuth } from "./_lib/auth.js";
+import { jsonResponse, readJson } from "./_lib/http.js";
 
 const PLAN_CATALOG = {
   plan_personal: {
@@ -26,38 +25,22 @@ const PLAN_CATALOG = {
   },
 };
 
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!env?.MP_ACCESS_TOKEN) {
       return jsonResponse(
         { error: "Mercado Pago no está configurado todavía en el servidor." },
         503,
       );
     }
 
-    const authHeader = request.headers.get("authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (!token) {
-      return jsonResponse({ error: "Sesión requerida. Inicia sesión para suscribirte." }, 401);
-    }
+    const auth = await requireAuth(request, env);
+    if (auth.response) return auth.response;
 
-    const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
-    const { data: authData, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !authData?.user) {
-      return jsonResponse({ error: "Sesión inválida o expirada. Vuelve a iniciar sesión." }, 401);
-    }
-
-    const user = authData.user;
-    const body = await request.json().catch(() => ({}));
+    const user = auth.user;
+    const body = (await readJson(request)) || {};
     const planId = body.planId;
     const billingCycle = body.billingCycle === "yearly" ? "yearly" : "monthly";
 
@@ -70,7 +53,6 @@ export async function onRequestPost(context) {
     const frequency = billingCycle === "yearly" ? 12 : 1;
     const cycleLabel = billingCycle === "yearly" ? "Anual" : "Mensual";
 
-    // Referencia estructurada para vincular el webhook con el usuario y plan exactos
     const externalReference = `ganancy|${user.id}|${planId}|${billingCycle}`;
 
     const requestUrl = new URL(request.url);
@@ -119,6 +101,6 @@ export async function onRequestPost(context) {
     });
   } catch (err) {
     console.error("mp-create-subscription error:", err);
-    return jsonResponse({ error: "Error interno al crear la suscripción." }, 500);
+    return jsonResponse({ error: "Error interno al iniciar la suscripción." }, 500);
   }
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Users, FileText, ShieldAlert, Check, Edit2, Search, ArrowLeft } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { apiFetch } from '../lib/apiClient';
 import LandingEditorView from './LandingEditorView';
 
 export default function AdminConsoleView({ 
@@ -19,21 +19,16 @@ export default function AdminConsoleView({
   const [updatingUserId, setUpdatingUserId] = useState(null);
   const [error, setError] = useState(null);
 
-  // Fetch all profiles from Supabase
+  // Fetch all profiles from Cloudflare D1 (admin only)
   const fetchProfiles = async () => {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: fetchError } = await supabase
-        .from('profiles')
-        .select('*');
-      
-      if (fetchError) throw fetchError;
-      
-      setProfiles(data || []);
+      const data = await apiFetch('/api/admin/profiles', { method: 'GET' });
+      setProfiles(data?.profiles || []);
     } catch (err) {
       console.error("Error fetching profiles:", err);
-      setError("No se pudieron cargar los perfiles. Asegúrate de configurar las políticas RLS en tu base de datos de Supabase para permitir a los administradores leer los perfiles.");
+      setError(err.message || "No se pudieron cargar los perfiles de usuarios.");
     } finally {
       setLoading(false);
     }
@@ -49,12 +44,10 @@ export default function AdminConsoleView({
   const handleUpdatePlan = async (userId, newPlan) => {
     setUpdatingUserId(userId);
     try {
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ subscription_status: newPlan })
-        .eq('id', userId);
-
-      if (updateError) throw updateError;
+      await apiFetch('/api/admin/profiles', {
+        method: 'PATCH',
+        body: { userId, subscription_status: newPlan },
+      });
 
       // Update local state
       setProfiles(prev => prev.map(p => p.id === userId ? { ...p, subscription_status: newPlan } : p));

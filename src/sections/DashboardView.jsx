@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { formatCLP, HISTORICAL_FLOWS } from '../data/financialData';
 import { compressImage } from '../lib/imageCompressor';
+import { uploadFileToR2 } from '../lib/financialService';
 import Tesseract from 'tesseract.js';
 import DashboardCharts from './dashboard/DashboardCharts';
 import ExcelUploader from './dashboard/ExcelUploader';
@@ -629,13 +630,23 @@ export default function DashboardView({
       }
 
       setScanProgress(100);
+
+      let storedReceiptUrl = compressedBase64;
+      if (currentUser?.provider === 'cloud') {
+        try {
+          const uploaded = await uploadFileToR2(compressedBase64, 'receipt', file.name || 'boleta.jpg');
+          if (uploaded?.url) storedReceiptUrl = uploaded.url;
+        } catch (uploadErr) {
+          console.warn("No se pudo subir la boleta a R2, se usará vista temporal:", uploadErr);
+        }
+      }
       
       const ocrFailed = !rawText || rawText.trim().length < 15 || rawText.includes("No se pudo extraer texto") || parsedData.montoTotal === 0;
 
       const finalData = {
         ...parsedData,
         fileName: file.name,
-        receiptUrl: compressedBase64,
+        receiptUrl: storedReceiptUrl,
         rawText: rawText,
         ocrFailed: ocrFailed
       };
@@ -2687,7 +2698,7 @@ He procesado tu consulta y analizado tus números integrados.
             </div>
 
             <p className="subtitle" style={{ marginBottom: '20px', fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              Verifica los números extraídos por el asistente CFO. Al confirmar, guardaremos este egreso y su respaldo tributario en Supabase.
+              Verifica los números extraídos por el asistente CFO. Al confirmar, guardaremos este egreso y su respaldo tributario en Cloudflare R2.
             </p>
 
             {scannedData.ocrFailed && (
@@ -2805,7 +2816,7 @@ He procesado tu consulta y analizado tus números integrados.
                     onChange={e => setSelectedMonthForReceipt(e.target.value)}
                     style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '10px 14px', borderRadius: '8px', fontSize: '13.5px', outline: 'none', cursor: 'pointer' }}
                   >
-                    {/* Map existing months in Supabase historical flows */}
+                    {/* Map existing months in historical flows */}
                     {historicalFlowsState.map(f => (
                       <option key={f.month} value={f.month}>{f.month}</option>
                     ))}

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Mail, Lock, Eye, EyeOff, Loader, CheckCircle, User } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import React, { useState } from 'react';
+import { Mail, Lock, Eye, EyeOff, Loader, User } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 export default function LoginView({ onLogin, onBack }) {
   const [email, setEmail] = useState('');
@@ -11,19 +11,8 @@ export default function LoginView({ onLogin, onBack }) {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
-  // OAuth simulated states
-  const [oauthProvider, setOauthProvider] = useState(null); // 'google' or 'facebook'
-  const [oauthStep, setOauthStep] = useState(0); // 0: closed, 1: connecting, 2: authenticating, 3: success
 
-  // Check if Supabase has real config or placeholder values
-  const isSupabaseConfigured = 
-    import.meta.env.VITE_SUPABASE_URL && 
-    import.meta.env.VITE_SUPABASE_ANON_KEY && 
-    !import.meta.env.VITE_SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
-    !import.meta.env.VITE_SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
-
-  // Credentials Submission
+  // Credentials Submission (Cloudflare D1 Auth)
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -41,8 +30,8 @@ export default function LoginView({ onLogin, onBack }) {
       setError('Por favor, ingresa tu contraseña.');
       return;
     }
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+    if (isSignUp && password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     if (isSignUp && !displayName.trim()) {
@@ -51,108 +40,16 @@ export default function LoginView({ onLogin, onBack }) {
     }
 
     setIsLoading(true);
-
-    // --- FALLBACK MOCK LOGIN (DEMO MODE) ---
-    if (!isSupabaseConfigured) {
-      setTimeout(() => {
-        setIsLoading(false);
-        const name = isSignUp ? displayName : email.split('@')[0];
-        const formattedName = name.charAt(0).toUpperCase() + name.slice(1);
-        
-        if (isSignUp) {
-          setSuccessMessage('¡Cuenta demo creada con éxito! Ya puedes iniciar sesión.');
-          setIsSignUp(false);
-          setPassword('');
-          return;
-        }
-
-        const user = {
-          email,
-          displayName: (email === 'contacto@ganancy.cl' || email === 'metincacontacto@gmail.com') ? 'Admin Ganancy' : formattedName,
-          avatarInitials: (email === 'contacto@ganancy.cl' || email === 'metincacontacto@gmail.com') ? 'GY' : formattedName.substring(0, 2).toUpperCase(),
-          photoURL: null,
-          subscription_status: (email === 'contacto@ganancy.cl' || email === 'metincacontacto@gmail.com') ? 'plan_completo' : 'trial',
-          provider: 'local_demo'
-        };
-
-        onLogin(user);
-      }, 1200);
-      return;
-    }
-
-    // --- REAL SUPABASE AUTH ---
     try {
-      if (isSignUp) {
-        // REGISTER USER IN SUPABASE
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              display_name: displayName,
-              avatar_initials: displayName.substring(0, 2).toUpperCase()
-            }
-          }
-        });
-
-        if (signUpError) throw signUpError;
-
-        // If email confirmation is enabled, session won't be active immediately
-        if (data.user && !data.session) {
-          setSuccessMessage('¡Registro exitoso! Por favor verifica tu correo para activar tu cuenta.');
-          setIsSignUp(false);
-          setPassword('');
-        } else if (data.session) {
-          // If email confirmation is disabled, log them in directly
-          const profileName = displayName || email.split('@')[0];
-          const user = {
-            id: data.user.id,
-            email: data.user.email,
-            displayName: profileName,
-            avatarInitials: profileName.substring(0, 2).toUpperCase(),
-            photoURL: null,
-            subscription_status: 'trial',
-            provider: 'supabase'
-          };
-          onLogin(user);
-        }
+      const endpoint = isSignUp ? '/api/auth/register' : '/api/auth/login';
+      const payload = isSignUp
+        ? { email: email.trim(), password, displayName: displayName.trim() }
+        : { email: email.trim(), password };
+      const data = await apiFetch(endpoint, { method: 'POST', body: payload });
+      if (data?.user) {
+        onLogin(data.user);
       } else {
-        // LOGIN USER IN SUPABASE
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-
-        if (signInError) throw signInError;
-
-        // Fetch custom user profile from public.profiles table
-        let profile = null;
-        try {
-          const { data: profileData, error: profileError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', data.user.id)
-            .single();
-          
-          if (!profileError && profileData) {
-            profile = profileData;
-          }
-        } catch (err) {
-          console.warn("No se pudo obtener el perfil de la base de datos:", err);
-        }
-
-        const fallbackName = data.user.user_metadata?.display_name || email.split('@')[0];
-        const user = {
-          id: data.user.id,
-          email: data.user.email,
-          displayName: profile?.display_name || fallbackName,
-          avatarInitials: profile?.avatar_initials || fallbackName.substring(0, 2).toUpperCase(),
-          photoURL: profile?.avatar_url || null,
-          subscription_status: profile?.subscription_status || 'trial',
-          provider: 'supabase'
-        };
-
-        onLogin(user);
+        setError('No se pudo completar la autenticación. Intenta nuevamente.');
       }
     } catch (err) {
       console.error("Error de autenticación:", err);
@@ -162,57 +59,14 @@ export default function LoginView({ onLogin, onBack }) {
     }
   };
 
-  // OAuth Flow: Real Supabase OAuth when configured, simulated mockup otherwise
-  const startOauthFlow = async (provider) => {
-    if (isSupabaseConfigured) {
-      setIsLoading(true);
+  // OAuth directo con Google desde Cloudflare Functions
+  const startOauthFlow = (provider) => {
+    if (provider === 'google') {
       setError('');
-      try {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: provider,
-          options: {
-            redirectTo: window.location.origin
-          }
-        });
-        if (error) throw error;
-      } catch (err) {
-        setError(`Error al iniciar sesión con ${provider}: ${err.message}`);
-        setIsLoading(false);
-      }
-    } else {
-      setOauthProvider(provider);
-      setOauthStep(1); // Connecting...
+      setIsLoading(true);
+      window.location.href = '/api/auth/google';
     }
   };
-
-  useEffect(() => {
-    if (oauthStep === 1) {
-      const timer = setTimeout(() => setOauthStep(2), 700);
-      return () => clearTimeout(timer);
-    } else if (oauthStep === 2) {
-      const timer = setTimeout(() => setOauthStep(3), 800);
-      return () => clearTimeout(timer);
-    } else if (oauthStep === 3) {
-      const timer = setTimeout(() => {
-        const emailMock = oauthProvider === 'google' ? 'user.google@ganancy.cl' : 'user.fb@ganancy.cl';
-        const nameMock = oauthProvider === 'google' ? 'Google User' : 'Facebook User';
-        const initials = oauthProvider === 'google' ? 'G' : 'F';
-        
-        const user = {
-          email: emailMock,
-          displayName: nameMock,
-          avatarInitials: initials,
-          provider: `${oauthProvider}_demo`,
-          photoURL: null
-        };
-        
-        onLogin(user);
-        setOauthProvider(null);
-        setOauthStep(0);
-      }, 800);
-      return () => clearTimeout(timer);
-    }
-  }, [oauthStep, oauthProvider, onLogin]);
 
   return (
     <div className="login-wrapper">
@@ -253,25 +107,6 @@ export default function LoginView({ onLogin, onBack }) {
           />
           <p className="login-subtitle">Dashboard Financiero — Un producto de LINKI GROUP SpA</p>
         </div>
-
-        {/* Warning Banner if Supabase is not configured yet */}
-        {!isSupabaseConfigured && (
-          <div style={{
-            background: 'rgba(245, 158, 11, 0.15)',
-            border: '1px solid rgb(245, 158, 11)',
-            borderRadius: '12px',
-            padding: '12px',
-            fontSize: '12px',
-            color: 'rgb(245, 158, 11)',
-            marginBottom: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '4px'
-          }}>
-            <span style={{ fontWeight: 'bold' }}>⚠️ Modo Demo Activo (Supabase no configurado)</span>
-            <span>La base de datos y cuentas reales no están conectadas. Para activarlas, edita el archivo `.env` con tus credenciales de Supabase.</span>
-          </div>
-        )}
 
         {error && (
           <div className="login-error-alert">
@@ -415,7 +250,7 @@ export default function LoginView({ onLogin, onBack }) {
             type="button"
             className="social-btn google-btn"
             onClick={() => startOauthFlow('google')}
-            disabled={isLoading || oauthStep > 0}
+            disabled={isLoading}
           >
             <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -427,35 +262,6 @@ export default function LoginView({ onLogin, onBack }) {
           </button>
         </div>
       </div>
-
-      {/* Simulated OAuth Overlay Modal */}
-      {oauthStep > 0 && oauthProvider && (
-        <div className="oauth-overlay">
-          <div className="oauth-modal glass-panel animate-fade-in">
-            {oauthStep === 1 && (
-              <div className="oauth-step-content">
-                <Loader className="spin-icon oauth-spinner" size={48} />
-                <h3>Conectando con {oauthProvider === 'google' ? 'Google' : 'Facebook'}...</h3>
-                <p>Estableciendo canal de autenticación seguro</p>
-              </div>
-            )}
-            {oauthStep === 2 && (
-              <div className="oauth-step-content">
-                <Loader className="spin-icon oauth-spinner" size={48} style={{ color: 'var(--accent)' }} />
-                <h3>Verificando Credenciales...</h3>
-                <p>Recuperando perfil de usuario de {oauthProvider === 'google' ? 'Google' : 'Facebook'}</p>
-              </div>
-            )}
-            {oauthStep === 3 && (
-              <div className="oauth-step-content">
-                <CheckCircle className="success-pulse" size={48} style={{ color: 'var(--success)' }} />
-                <h3>¡Autenticación Exitosa!</h3>
-                <p>Redirigiendo a tu dashboard financiero...</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

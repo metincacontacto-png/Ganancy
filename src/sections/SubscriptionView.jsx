@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { apiFetch } from '../lib/apiClient';
+import { uploadFileToR2 } from '../lib/financialService';
 import {
   Check, ShieldCheck, AlertCircle, X, Loader,
   Sparkles, Briefcase, Building, Lock, CheckCircle2, ChevronRight,
@@ -31,36 +32,26 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
   const [cancelSuccess, setCancelSuccess] = useState("");
   const [cancelError, setCancelError] = useState("");
 
-  // Escucha actualizaciones de suscripción vía Supabase Realtime (webhook Mercado Pago)
+  // Refresca el estado de suscripción si la pestaña vuelve a tener foco tras un pago
   React.useEffect(() => {
-    if (!currentUser?.id || currentUser?.provider !== 'supabase') return;
-
-    const channel = supabase
-      .channel(`profile-subscription-${currentUser.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'profiles',
-          filter: `id=eq.${currentUser.id}`,
-        },
-        (payload) => {
-          const nextStatus = payload.new?.subscription_status;
-          if (nextStatus && nextStatus !== currentUser.subscription_status) {
-            if (onUpdateSubscription) onUpdateSubscription(nextStatus);
-            if (checkoutOpen) {
-              setPaymentSuccess(true);
-              setTimeout(() => setCheckoutOpen(false), 2500);
-            }
+    if (!currentUser?.id || currentUser?.provider !== 'cloud') return;
+    const handleFocus = async () => {
+      try {
+        const res = await apiFetch('/api/auth/me', { method: 'GET', timeoutMs: 6000 });
+        const nextStatus = res?.user?.subscription_status;
+        if (nextStatus && nextStatus !== currentUser.subscription_status) {
+          if (onUpdateSubscription) onUpdateSubscription(nextStatus);
+          if (checkoutOpen) {
+            setPaymentSuccess(true);
+            setTimeout(() => setCheckoutOpen(false), 2500);
           }
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+        }
+      } catch {
+        // Silencioso en foco
+      }
     };
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, [currentUser?.id, currentUser?.provider, currentUser?.subscription_status, checkoutOpen, onUpdateSubscription]);
 
   const formatMoney = (val) => val === null ? "Cotizar" : (formatCLP ? formatCLP(val) : '$' + Math.round(val).toLocaleString('es-CL'));
@@ -152,21 +143,25 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
 
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
 
-        if (onUpdateProfile) {
-          onUpdateProfile({ photoURL: compressedBase64 })
-            .then(() => {
-              setIsSavingProfile(false);
-              setProfileSuccess(true);
-              setTimeout(() => setProfileSuccess(false), 2000);
-            })
-            .catch(err => {
-              console.error(err);
-              setIsSavingProfile(false);
-              setProfileError("Error al guardar la foto en la base de datos.");
-            });
-        } else {
-          setIsSavingProfile(false);
-        }
+        (async () => {
+          try {
+            let finalPhotoUrl = compressedBase64;
+            if (currentUser?.provider === 'cloud') {
+              const uploaded = await uploadFileToR2(compressedBase64, 'avatar', 'avatar.jpg');
+              if (uploaded?.url) finalPhotoUrl = uploaded.url;
+            }
+            if (onUpdateProfile) {
+              await onUpdateProfile({ photoURL: finalPhotoUrl });
+            }
+            setProfileSuccess(true);
+            setTimeout(() => setProfileSuccess(false), 2000);
+          } catch (err) {
+            console.error(err);
+            setProfileError("Error al guardar la foto en la nube.");
+          } finally {
+            setIsSavingProfile(false);
+          }
+        })();
       };
       img.src = event.target.result;
     };
@@ -208,36 +203,23 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
 
   const handleMercadoPagoCheckout = async (plan) => {
     setErrorMessage("");
-    if (currentUser?.provider !== 'supabase') {
+    if (currentUser?.provider !== 'cloud') {
       setErrorMessage("Debes crear una cuenta o iniciar sesión para contratar un plan con Mercado Pago.");
       return;
     }
 
     setIsProcessing(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        setErrorMessage("Tu sesión expiró. Por favor vuelve a iniciar sesión.");
-        setIsProcessing(false);
-        return;
-      }
-
-      const res = await fetch('/api/mp-create-subscription', {
+      const data = await apiFetch('/api/mp-create-subscription', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
+        body: {
           planId: plan.id,
           billingCycle,
-        }),
+        },
       });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.init_point) {
+      if (!data?.init_point) {
         setErrorMessage(
-          data.error || "No pudimos conectar con Mercado Pago. Intenta nuevamente o escribe a contacto@ganancy.cl."
+          data?.error || "No pudimos conectar con Mercado Pago. Intenta nuevamente o escribe a contacto@ganancy.cl."
         );
         setIsProcessing(false);
         return;
@@ -246,7 +228,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
       window.location.href = data.init_point;
     } catch (err) {
       console.error("Error al iniciar pago en Mercado Pago:", err);
-      setErrorMessage("Error de conexión con Mercado Pago. Intenta nuevamente.");
+      setErrorMessage(err.message || "Error de conexión con Mercado Pago. Intenta nuevamente.");
       setIsProcessing(false);
     }
   };
@@ -261,31 +243,11 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
     setCancelSuccess("");
     setIsCancelling(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        setCancelError("Tu sesión expiró. Vuelve a iniciar sesión para cancelar.");
-        setIsCancelling(false);
-        return;
-      }
-
-      const res = await fetch('/api/mp-cancel-subscription', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${session.access_token}`,
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setCancelError(data.error || "No pudimos cancelar la suscripción. Escríbenos a contacto@ganancy.cl.");
-        setIsCancelling(false);
-        return;
-      }
-
+      await apiFetch('/api/mp-cancel-subscription', { method: 'POST' });
       setCancelSuccess("Suscripción cancelada: no tendrás cobros futuros y mantienes tu acceso hasta el fin del período ya pagado.");
     } catch (err) {
       console.error("Error al cancelar suscripción en Mercado Pago:", err);
-      setCancelError("Error de conexión al cancelar. Escríbenos a contacto@ganancy.cl.");
+      setCancelError(err.message || "Error de conexión al cancelar. Escríbenos a contacto@ganancy.cl.");
     } finally {
       setIsCancelling(false);
     }
@@ -479,7 +441,7 @@ export default function SubscriptionView({ currentUser, onUpdateSubscription, on
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '14px', background: 'rgba(255,255,255,0.02)', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.04)' }}>
                 <span style={{ fontSize: '10.5px', color: 'var(--text-tertiary, #64748b)', textTransform: 'uppercase', fontWeight: 600 }}>Servidor Cloud</span>
                 <span style={{ fontSize: '13.5px', color: 'var(--text-secondary, #94a3b8)', fontWeight: 500 }}>
-                  {currentUser.provider === 'supabase' ? 'Supabase Secure' : 'Local Sandbox'}
+                  {currentUser.provider === 'cloud' ? 'Cloudflare D1 Secure' : 'Modo Demo Local'}
                 </span>
               </div>
             </div>

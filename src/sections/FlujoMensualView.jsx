@@ -2146,7 +2146,7 @@ export default function FlujoMensualView({
               overflow: 'hidden',
               position: 'relative'
             }}>
-              {viewReceiptUrl.startsWith("data:") || viewReceiptUrl.startsWith("blob:") ? (
+              {viewReceiptUrl.startsWith("data:") || viewReceiptUrl.startsWith("blob:") || (viewReceiptUrl.startsWith("/api/files/") && !viewReceiptUrl.toLowerCase().endsWith(".pdf")) ? (
                 <img 
                   src={viewReceiptUrl} 
                   alt={viewReceiptName} 
@@ -2157,7 +2157,7 @@ export default function FlujoMensualView({
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', color: 'var(--text-secondary)', textAlign: 'center', padding: '40px' }}>
                   <FileText size={48} color="var(--text-tertiary)" />
                   <span style={{ fontSize: '13px', fontWeight: 500 }}>Respaldo Tributario Digital Encriptado</span>
-                  <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', maxWidth: '320px' }}>Archivo oficial registrado en Supabase Storage para auditorías del SII.</span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', maxWidth: '320px' }}>Archivo oficial respaldado de forma privada en Cloudflare R2 para auditorías del SII.</span>
                   <a 
                     href={viewReceiptUrl} 
                     target="_blank" 
