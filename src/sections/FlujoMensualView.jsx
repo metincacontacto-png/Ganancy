@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Calendar, X, Plus, Trash2, Edit2, Bell, Check, Send, Paperclip, FileText,
   Home, Zap, ShoppingCart, Car, Activity, Scale, Users, Megaphone, 
   GraduationCap, Laptop, CreditCard, Sparkles, Briefcase, TrendingUp, Coins,
-  Search, BarChart3
+  Search, BarChart3, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { formatCLP } from '../data/financialData';
 
@@ -281,7 +281,8 @@ export default function FlujoMensualView({
     return "Q_0";
   });
   const [selectedMonthDetail, setSelectedMonthDetail] = useState(null);
-  const [activePanel, setActivePanel] = useState("ingresos_fijos");
+  // Helper component: Always-open balanced card with intuitive internal scroll
+  // (defined at module scope below to keep scroll position stable across re-renders)
 
   // Sub-modal states for adding/editing transaction inside details sheet
   const [addMonthModalOpen, setAddMonthModalOpen] = useState(false);
@@ -629,88 +630,25 @@ export default function FlujoMensualView({
     return Array.from(cats);
   }, [ingresosFijos, ingresosVariables, egresosFijos, egresosVariables]);
 
-  const togglePanel = (panelKey) => {
-    setActivePanel(prev => prev === panelKey ? null : panelKey);
-  };
-
-  const renderAccordionCard = (key, title, subtitle, items, type, isVariable, totalValue, badgeColorClass) => {
-    const isExpanded = activePanel === key;
+  const renderFlowPanel = (key, title, subtitle, items, type, isVariable, totalValue, badgeColorClass) => {
+    const paidCount = items.filter(it => it.paid).length;
+    const isExpense = type === "egresos";
     return (
-      <div 
-        className="card modal-accordion-card" 
-        style={{ 
-          marginBottom: '16px',
-          padding: 0,
-          backgroundColor: 'var(--bg-card)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '16px',
-          boxShadow: 'var(--shadow-sm)'
-        }}
+      <FlowCategoryPanel
+        key={key}
+        title={title}
+        subtitle={subtitle}
+        itemCount={items.length}
+        paidCount={paidCount}
+        isExpense={isExpense}
+        totalLabel={formatMoney(totalValue)}
+        badgeColorClass={badgeColorClass}
+        onAdd={() => handleOpenAdd(type, isVariable)}
+        isEmpty={items.length === 0}
+        emptyMessage={`Aún no hay ${title.toLowerCase()} en este mes.`}
       >
-        <div 
-          onClick={() => togglePanel(key)}
-          style={{ 
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
-            padding: '18px 24px', 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            cursor: 'pointer',
-            backgroundColor: 'var(--bg-secondary)',
-            borderBottom: isExpanded ? '1px solid var(--border-color)' : 'none',
-            boxShadow: isExpanded ? '0 2px 4px rgba(0,0,0,0.02)' : 'none',
-            transition: 'background-color 0.2s',
-            borderTopLeftRadius: '15px',
-            borderTopRightRadius: '15px',
-            borderBottomLeftRadius: isExpanded ? '0px' : '15px',
-            borderBottomRightRadius: isExpanded ? '0px' : '15px'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ 
-              display: 'inline-flex',
-              transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
-              transition: 'transform 0.2s ease',
-              color: 'var(--text-secondary)',
-              fontSize: '11px'
-            }}>
-              ▶
-            </span>
-            <div>
-              <h4 style={{ fontSize: '18px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
-                {title}
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', backgroundColor: 'var(--border-color)', padding: '2px 8px', borderRadius: '12px', marginLeft: '6px' }}>
-                  {items.length}
-                </span>
-              </h4>
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>{subtitle}</p>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }} onClick={e => e.stopPropagation()}>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'block' }}>Total Est.</span>
-              <strong style={{ fontSize: '18px' }} className={badgeColorClass}>
-                {formatMoney(totalValue)}
-              </strong>
-            </div>
-            <button 
-              onClick={() => handleOpenAdd(type, isVariable)} 
-              style={{ background: 'var(--accent-light)', border: 'none', color: 'var(--accent)', padding: '8px 16px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              <Plus size={14} /> Agregar
-            </button>
-          </div>
-        </div>
-
-        {isExpanded && (
-          <div style={{ padding: '0 0 16px 0' }}>
-            {renderTransactionTable(items, type, isVariable ? "Monto Estimado" : "Monto Mensual", `No hay ${title.toLowerCase()} registrados.`)}
-          </div>
-        )}
-      </div>
+        {renderTransactionTable(items, type, isVariable ? "Monto Est." : "Monto", `No hay ${title.toLowerCase()} registrados.`)}
+      </FlowCategoryPanel>
     );
   };
 
@@ -750,17 +688,16 @@ export default function FlujoMensualView({
       : items;
 
     return (
-      <div className="table-responsive">
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ borderBottom: '1.5px solid var(--border-color)' }}>
-              <th style={{ width: '32px', padding: '8px 4px' }}></th>
-              <th style={{ textAlign: 'left', padding: '8px', fontSize: '13px', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 600 }}>Concepto</th>
-              <th style={{ textAlign: 'right', padding: '8px', width: '120px', fontSize: '13px', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 600 }}>{montoLabel}</th>
-              <th style={{ width: '100px', textAlign: 'center', padding: '8px', fontSize: '13px', color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 600 }}>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
+      <table className="flow-panel-table">
+        <thead>
+          <tr>
+            <th style={{ width: '36px', textAlign: 'center' }} aria-label="Estado"></th>
+            <th style={{ textAlign: 'left' }}>Concepto</th>
+            <th style={{ textAlign: 'right', width: '115px' }}>{montoLabel}</th>
+            <th style={{ width: '92px', textAlign: 'center' }}>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
             {sortedItems.map(item => {
               const isExpense = type === "egresos";
               const isHighlighted = isItemMatched(item);
@@ -876,10 +813,10 @@ export default function FlujoMensualView({
                     textAlign: 'right', 
                     fontWeight: 700, 
                     verticalAlign: 'middle',
-                    fontSize: '15px',
+                    fontSize: '14.5px',
                     textDecoration: item.paid ? 'line-through' : 'none',
                     opacity: item.paid ? 0.6 : 1
-                  }} className={isExpense ? "num-negative" : "num-positive"}>
+                  }} className={`flow-amount-cell ${isExpense ? "num-negative" : "num-positive"}`}>
                     {formatMoney(item.value)}
                   </td>
                   
@@ -981,7 +918,6 @@ export default function FlujoMensualView({
             )}
           </tbody>
         </table>
-      </div>
     );
   };
 
@@ -1716,18 +1652,18 @@ export default function FlujoMensualView({
               )}
             </div>
 
-            {/* Accordion Stack for the 4 modules - 2 and 2 Layout */}
+            {/* Always-Open Balanced Grid with Intuitive Internal Scroll */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginTop: '10px' }}>
               {/* Row 1: Fijos */}
-              <div className="operational-grid-2x2" style={{ gap: '20px', marginTop: 0, alignItems: 'start' }}>
-                {renderAccordionCard("ingresos_fijos", "Ingresos Fijos", "Detalle de flujos recurrentes mensuales", ingresosFijos, "ingresos", false, totalIngresosFijos, "num-positive")}
-                {renderAccordionCard("egresos_fijos", "Egresos Fijos", "Detalle de costos recurrentes", egresosFijos, "egresos", false, totalEgresosFijos, "num-negative")}
+              <div className="flow-panels-grid">
+                {renderFlowPanel("ingresos_fijos", "Ingresos Fijos", "Flujos recurrentes mensuales", ingresosFijos, "ingresos", false, totalIngresosFijos, "num-positive")}
+                {renderFlowPanel("egresos_fijos", "Egresos Fijos", "Costos y compromisos recurrentes", egresosFijos, "egresos", false, totalEgresosFijos, "num-negative")}
               </div>
 
               {/* Row 2: Variables */}
-              <div className="operational-grid-2x2" style={{ gap: '20px', marginTop: 0, alignItems: 'start' }}>
-                {renderAccordionCard("ingresos_variables", "Ingresos Variables", "Detalle de flujos variables de ingresos", ingresosVariables, "ingresos", true, totalIngresosVariables, "num-positive")}
-                {renderAccordionCard("egresos_variables", "Egresos Variables", "Detalle de egresos variables", egresosVariables, "egresos", true, totalEgresosVariables, "num-negative")}
+              <div className="flow-panels-grid">
+                {renderFlowPanel("ingresos_variables", "Ingresos Variables", "Cobros puntuales o extras del mes", ingresosVariables, "ingresos", true, totalIngresosVariables, "num-positive")}
+                {renderFlowPanel("egresos_variables", "Egresos Variables", "Gastos puntuales y boletas del mes", egresosVariables, "egresos", true, totalEgresosVariables, "num-negative")}
               </div>
             </div>
           </div>
@@ -2285,5 +2221,236 @@ export default function FlujoMensualView({
       )}
 
     </div>
+  );
+}
+
+function FlowCategoryPanel({
+  title,
+  subtitle,
+  itemCount,
+  paidCount,
+  isExpense,
+  totalLabel,
+  badgeColorClass,
+  onAdd,
+  isEmpty,
+  emptyMessage,
+  children,
+}) {
+  const scrollerRef = useRef(null);
+  const [scrollState, setScrollState] = useState({
+    hasOverflow: false,
+    canScrollUp: false,
+    canScrollDown: false,
+  });
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const hasOverflow = el.scrollHeight > el.clientHeight + 4;
+    const canScrollUp = el.scrollTop > 4;
+    const canScrollDown = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
+    setScrollState((prev) =>
+      prev.hasOverflow === hasOverflow &&
+      prev.canScrollUp === canScrollUp &&
+      prev.canScrollDown === canScrollDown
+        ? prev
+        : { hasOverflow, canScrollUp, canScrollDown },
+    );
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = scrollerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => updateScrollState());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [itemCount, updateScrollState]);
+
+  const progressPct = itemCount > 0 ? Math.round((paidCount / itemCount) * 100) : 0;
+  const statusVerb = isExpense ? "pagados" : "cobrados";
+
+  const handleScrollButton = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    if (scrollState.canScrollDown) {
+      el.scrollBy({ top: 190, behavior: "smooth" });
+    } else {
+      el.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  return (
+    <section
+      className={`flow-panel-card ${isExpense ? "flow-panel-expense" : "flow-panel-income"}`}
+      aria-label={title}
+    >
+      <div className="flow-panel-header">
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <h4 style={{ fontSize: "16.5px", fontWeight: 700, margin: 0, color: "var(--text-primary)" }}>
+              {title}
+            </h4>
+            <span
+              style={{
+                fontSize: "11.5px",
+                fontWeight: 700,
+                color: "var(--text-primary)",
+                backgroundColor: "var(--border-color)",
+                padding: "2px 8px",
+                borderRadius: "999px",
+              }}
+            >
+              {itemCount}
+            </span>
+            {itemCount > 0 && (
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  color: paidCount === itemCount ? "var(--success)" : "var(--text-secondary)",
+                  backgroundColor:
+                    paidCount === itemCount ? "rgba(52, 199, 89, 0.12)" : "var(--bg-primary)",
+                  border: "1px solid var(--border-color)",
+                  padding: "2px 8px",
+                  borderRadius: "999px",
+                }}
+              >
+                {paidCount}/{itemCount} {statusVerb}
+              </span>
+            )}
+          </div>
+          <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: "3px 0 0 0" }}>
+            {subtitle}
+          </p>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "14px", marginLeft: "auto" }}>
+          <div style={{ textAlign: "right" }}>
+            <span style={{ fontSize: "11px", color: "var(--text-secondary)", display: "block" }}>
+              Total Est.
+            </span>
+            <strong
+              style={{ fontSize: "17px", fontVariantNumeric: "tabular-nums" }}
+              className={badgeColorClass}
+            >
+              {totalLabel}
+            </strong>
+          </div>
+          <button
+            type="button"
+            onClick={onAdd}
+            style={{
+              background: "var(--accent-light)",
+              border: "none",
+              color: "var(--accent)",
+              padding: "7px 13px",
+              borderRadius: "8px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+              fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Plus size={14} /> Agregar
+          </button>
+        </div>
+      </div>
+
+      {itemCount > 0 && (
+        <div className="flow-panel-progress-track" aria-hidden="true">
+          <div
+            className="flow-panel-progress-fill"
+            style={{
+              width: `${progressPct}%`,
+              background: isExpense ? "var(--danger)" : "var(--success)",
+            }}
+          />
+        </div>
+      )}
+
+      {isEmpty ? (
+        <div
+          style={{
+            flex: 1,
+            minHeight: "140px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "24px 16px",
+            textAlign: "center",
+            gap: "10px",
+          }}
+        >
+          <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)" }}>
+            {emptyMessage}
+          </p>
+          <button
+            type="button"
+            onClick={onAdd}
+            style={{
+              background: "transparent",
+              border: "1px dashed var(--border-color)",
+              color: "var(--accent)",
+              padding: "6px 14px",
+              borderRadius: "8px",
+              fontSize: "12.5px",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+          >
+            <Plus size={13} /> Agregar primer ítem
+          </button>
+        </div>
+      ) : (
+        <>
+          <div
+            ref={scrollerRef}
+            tabIndex={0}
+            role="region"
+            aria-label={`Lista de ${title}`}
+            onScroll={updateScrollState}
+            className={`flow-panel-scroller${scrollState.canScrollUp ? " has-scroll-top" : ""}${
+              scrollState.canScrollDown ? " has-scroll-bottom" : ""
+            }`}
+          >
+            {children}
+          </div>
+
+          {scrollState.hasOverflow && (
+            <div className="flow-scroll-footer">
+              <span>
+                {scrollState.canScrollDown
+                  ? `${itemCount} ítems · desliza para ver más`
+                  : `Mostrando los ${itemCount} ítems`}
+              </span>
+              <button
+                type="button"
+                onClick={handleScrollButton}
+                className="flow-scroll-hint-btn"
+              >
+                {scrollState.canScrollDown ? (
+                  <>
+                    Ver más <ChevronDown size={13} />
+                  </>
+                ) : (
+                  <>
+                    Volver arriba <ChevronUp size={13} />
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

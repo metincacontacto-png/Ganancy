@@ -1798,7 +1798,7 @@ td { font-size: 15.5px; }
   }
 }
 
-/* Modal Accordion Cards */
+/* Modal Accordion Cards (legacy class kept for compatibility) */
 .modal-accordion-card {
   overflow: visible !important;
   transform: none !important;
@@ -1808,4 +1808,262 @@ td { font-size: 15.5px; }
 .modal-accordion-card:hover {
   transform: none !important;
   box-shadow: var(--shadow-sm) !important;
+}
+
+/* ==========================================
+   Flujo Mensual — Open Scrollable Panels
+   ========================================== */
+.flow-panels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .flow-panels-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+.flow-panel-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.flow-panel-card.flow-panel-income {
+  border-top: 3px solid var(--success);
+}
+
+.flow-panel-card.flow-panel-expense {
+  border-top: 3px solid var(--danger);
+}
+
+.flow-panel-header {
+  padding: 16px 20px 14px 20px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.flow-panel-progress-track {
+  height: 3px;
+  width: 100%;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.flow-panel-progress-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.flow-panel-scroller {
+  --flow-scroll-surface: var(--bg-card, #ffffff);
+  --flow-scroll-thumb: rgba(100, 116, 139, 0.55);
+  --flow-scroll-thumb-hover: rgba(71, 85, 105, 0.8);
+  --flow-scroll-track: rgba(148, 163, 184, 0.14);
+
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  max-height: 330px;
+  min-height: 140px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--flow-scroll-thumb) var(--flow-scroll-track);
+  container-type: scroll-state;
+  position: relative;
+}
+
+[data-theme="dark"] .flow-panel-scroller {
+  --flow-scroll-thumb: rgba(148, 163, 184, 0.5);
+  --flow-scroll-thumb-hover: rgba(203, 213, 225, 0.78);
+  --flow-scroll-track: rgba(255, 255, 255, 0.06);
+}
+
+.flow-panel-scroller:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Scrollability affordance shadows (Modern Web Guidance) */
+.flow-panel-scroller::before,
+.flow-panel-scroller::after {
+  content: "";
+  display: block;
+  position: sticky;
+  block-size: 0.85rem;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.flow-panel-scroller::before {
+  inset-block-start: 0;
+  margin-block-end: -0.85rem;
+  background: radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.16), transparent);
+}
+
+.flow-panel-scroller::after {
+  inset-block-end: 0;
+  margin-block-start: -0.85rem;
+  background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.18), transparent);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .flow-panel-scroller::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .flow-panel-scroller::after {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  .flow-panel-scroller::before,
+  .flow-panel-scroller::after {
+    animation: flow-show-shadow linear both;
+    animation-timeline: scroll();
+  }
+
+  .flow-panel-scroller::before {
+    animation-range: 0 2rem;
+  }
+
+  .flow-panel-scroller::after {
+    animation-direction: reverse;
+    animation-range: calc(100% - 2rem) 100%;
+  }
+}
+
+@keyframes flow-show-shadow {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Fallback for browsers without scroll-state or scroll-driven animations */
+@supports not ((container-type: scroll-state) or (animation-timeline: scroll())) {
+  .flow-panel-scroller.has-scroll-top::before {
+    opacity: 1;
+  }
+
+  .flow-panel-scroller.has-scroll-bottom::after {
+    opacity: 1;
+  }
+}
+
+/* Legacy WebKit scrollbar fallback */
+@supports not (scrollbar-color: auto) {
+  .flow-panel-scroller {
+    scrollbar-width: auto;
+  }
+
+  .flow-panel-scroller::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .flow-panel-scroller::-webkit-scrollbar-track {
+    background: var(--flow-scroll-track);
+    border-radius: 999px;
+  }
+
+  .flow-panel-scroller::-webkit-scrollbar-thumb {
+    background: var(--flow-scroll-thumb);
+    border-radius: 999px;
+  }
+
+  .flow-panel-scroller::-webkit-scrollbar-thumb:hover {
+    background: var(--flow-scroll-thumb-hover);
+  }
+}
+
+.flow-panel-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.flow-panel-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--bg-card);
+}
+
+.flow-panel-table thead th {
+  border-bottom: 1.5px solid var(--border-color);
+  background-color: var(--bg-card);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 9px 8px;
+}
+
+.flow-panel-table tbody td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.flow-panel-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.flow-panel-table tbody tr:hover {
+  background: rgba(10, 132, 255, 0.035);
+}
+
+.flow-amount-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.flow-scroll-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.flow-scroll-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.flow-scroll-hint-btn:hover {
+  background: var(--accent-light);
+  border-color: var(--accent);
 }
