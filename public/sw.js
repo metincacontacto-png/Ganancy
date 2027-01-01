@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ganancy-pwa-v1';
+const CACHE_NAME = 'ganancy-pwa-v2';
 
 // Dynamic resources are cached as they are fetched to support unique build hashes
 self.addEventListener('install', (event) => {

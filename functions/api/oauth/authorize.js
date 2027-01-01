@@ -1,6 +1,12 @@
 // GET / POST /api/oauth/authorize — Pantalla de consentimiento OAuth 2.1 + PKCE S256 de Ganancy.
-import { constantTimeEqual, getSessionUser, randomToken, sha256Hex } from "../_lib/auth.js";
-import { buildCookie, isHttpsRequest, jsonResponse, parseCookies } from "../_lib/http.js";
+import {
+  constantTimeEqual,
+  getSessionUser,
+  randomToken,
+  SESSION_COOKIE_NAME,
+  sha256Hex,
+} from "../_lib/auth.js";
+import { jsonResponse, parseCookies } from "../_lib/http.js";
 import {
   AUTH_CODE_TTL_SECONDS,
   escapeHtml,
@@ -8,10 +14,17 @@ import {
   getCanonicalOrigin,
   isMcpUserAllowed,
   isWriteEnabled,
-  OAUTH_CSRF_COOKIE,
   SCOPE_READ,
   SCOPE_WRITE,
 } from "../_lib/oauth.js";
+
+async function computeSessionCsrfToken(request, { userId, clientId, redirectUri, codeChallenge }) {
+  const cookies = parseCookies(request.headers.get("cookie"));
+  const rawSession = cookies[SESSION_COOKIE_NAME] || "";
+  if (!rawSession) return "";
+  const sessionHash = await sha256Hex(rawSession);
+  return sha256Hex(`ganancy_oauth_csrf_v2|${sessionHash}|${userId}|${clientId}|${redirectUri}|${codeChallenge}`);
+}
 
 async function validateAuthorizeParams(params, env) {
   const responseType = String(params.response_type || "");
@@ -247,13 +260,11 @@ export async function onRequestGet(context) {
       );
     }
 
-    const csrfToken = randomToken(24);
-    const csrfCookie = buildCookie(OAUTH_CSRF_COOKIE, csrfToken, {
-      maxAge: 600,
-      path: "/api/oauth/authorize",
-      httpOnly: true,
-      sameSite: "Lax",
-      secure: isHttpsRequest(request),
+    const csrfToken = await computeSessionCsrfToken(request, {
+      userId: user.id,
+      clientId: validated.clientId,
+      redirectUri: validated.redirectUri,
+      codeChallenge: validated.codeChallenge,
     });
 
     const html = renderConsentHtml({
@@ -274,8 +285,8 @@ export async function onRequestGet(context) {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-frame-options": "DENY",
-        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none';",
-        "set-cookie": csrfCookie,
+        // Sin form-action 'self' para que Chrome permita la redirección 302 de vuelta a claude.ai tras POST
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none';",
       },
     });
   } catch (err) {
@@ -308,12 +319,6 @@ export async function onRequestPost(context) {
 
     const formData = await request.formData();
     const csrfSubmitted = String(formData.get("csrf_token") || "");
-    const cookies = parseCookies(request.headers.get("cookie"));
-    const csrfCookieVal = cookies[OAUTH_CSRF_COOKIE] || "";
-
-    if (!csrfSubmitted || !csrfCookieVal || !constantTimeEqual(csrfSubmitted, csrfCookieVal)) {
-      return jsonResponse({ error: "invalid_request", error_description: "Token CSRF inválido o expirado." }, 403);
-    }
 
     const params = {
       response_type: String(formData.get("response_type") || ""),
@@ -338,13 +343,16 @@ export async function onRequestPost(context) {
       );
     }
 
-    const clearCsrf = buildCookie(OAUTH_CSRF_COOKIE, "", {
-      maxAge: 0,
-      path: "/api/oauth/authorize",
-      httpOnly: true,
-      sameSite: "Lax",
-      secure: isHttpsRequest(request),
+    const expectedCsrf = await computeSessionCsrfToken(request, {
+      userId: user.id,
+      clientId: validated.clientId,
+      redirectUri: validated.redirectUri,
+      codeChallenge: validated.codeChallenge,
     });
+
+    if (!csrfSubmitted || !expectedCsrf || !constantTimeEqual(csrfSubmitted, expectedCsrf)) {
+      return jsonResponse({ error: "invalid_request", error_description: "Token CSRF inválido o expirado." }, 403);
+    }
 
     const decision = String(formData.get("decision") || "deny");
     if (decision !== "approve") {
@@ -355,7 +363,6 @@ export async function onRequestPost(context) {
         status: 302,
         headers: {
           location: target.toString(),
-          "set-cookie": clearCsrf,
           "cache-control": "no-store",
         },
       });
@@ -398,7 +405,6 @@ export async function onRequestPost(context) {
       status: 302,
       headers: {
         location: target.toString(),
-        "set-cookie": clearCsrf,
         "cache-control": "no-store",
       },
     });

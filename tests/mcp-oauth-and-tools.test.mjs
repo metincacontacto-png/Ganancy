@@ -68,8 +68,6 @@ async function runPkceOAuthFlow(env, { client, sessionCookie, scope = "finance:r
   const html = await getRes.text();
   const csrfMatch = html.match(/name="csrf_token"\s+value="([^"]+)"/);
   assert.ok(csrfMatch, "Consent screen must include csrf_token");
-  const csrfCookie = extractCookiePair(getRes, "ganancy_oauth_csrf");
-  assert.ok(csrfCookie);
 
   // 2. POST /api/oauth/authorize (approve) -> 302 with code
   const form = new FormData();
@@ -88,7 +86,7 @@ async function runPkceOAuthFlow(env, { client, sessionCookie, scope = "finance:r
   const postRes = await oauthAuthorizePost({
     request: new Request("https://ganancy.cl/api/oauth/authorize", {
       method: "POST",
-      headers: { cookie: `${sessionCookie}; ${csrfCookie}` },
+      headers: { cookie: sessionCookie },
       body: form,
     }),
     env,
