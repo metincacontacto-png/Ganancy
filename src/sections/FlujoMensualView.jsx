@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Calendar, X, Plus, Trash2, Edit2, Bell, Check, Send, Paperclip, FileText,
   Home, Zap, ShoppingCart, Car, Activity, Scale, Users, Megaphone, 
-  GraduationCap, Laptop, CreditCard, Sparkles, Briefcase, TrendingUp, Coins,
+  GraduationCap, Laptop, CreditCard, Sparkles, Briefcase, TrendingUp, TrendingDown, Coins,
   Search, BarChart3, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { formatCLP } from '../data/financialData';
@@ -2287,52 +2287,44 @@ function FlowCategoryPanel({
       aria-label={title}
     >
       <div className="flow-panel-header">
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <h4 style={{ fontSize: "16.5px", fontWeight: 700, margin: 0, color: "var(--text-primary)" }}>
-              {title}
-            </h4>
-            <span
-              style={{
-                fontSize: "11.5px",
-                fontWeight: 700,
-                color: "var(--text-primary)",
-                backgroundColor: "var(--border-color)",
-                padding: "2px 8px",
-                borderRadius: "999px",
-              }}
-            >
-              {itemCount}
-            </span>
-            {itemCount > 0 && (
-              <span
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  color: paidCount === itemCount ? "var(--success)" : "var(--text-secondary)",
-                  backgroundColor:
-                    paidCount === itemCount ? "rgba(52, 199, 89, 0.12)" : "var(--bg-primary)",
-                  border: "1px solid var(--border-color)",
-                  padding: "2px 8px",
-                  borderRadius: "999px",
-                }}
-              >
-                {paidCount}/{itemCount} {statusVerb}
-              </span>
-            )}
+        <div className="flow-panel-title-group">
+          <div className="flow-panel-icon-badge" aria-hidden="true">
+            {isExpense ? <TrendingDown size={20} strokeWidth={2.4} /> : <TrendingUp size={20} strokeWidth={2.4} />}
           </div>
-          <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: "3px 0 0 0" }}>
-            {subtitle}
-          </p>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <h4 className="flow-panel-title">{title}</h4>
+              <span className="flow-panel-count-pill">{itemCount}</span>
+              {itemCount > 0 && (
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: paidCount === itemCount ? "var(--success)" : "var(--text-secondary)",
+                    backgroundColor:
+                      paidCount === itemCount ? "rgba(52, 199, 89, 0.12)" : "var(--bg-card)",
+                    border: "1px solid var(--border-color)",
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                  }}
+                >
+                  {paidCount}/{itemCount} {statusVerb}
+                </span>
+              )}
+            </div>
+            <p style={{ fontSize: "12.5px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
+              {subtitle}
+            </p>
+          </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "14px", marginLeft: "auto" }}>
           <div style={{ textAlign: "right" }}>
-            <span style={{ fontSize: "11px", color: "var(--text-secondary)", display: "block" }}>
+            <span style={{ fontSize: "11px", color: "var(--text-secondary)", display: "block", fontWeight: 600 }}>
               Total Est.
             </span>
             <strong
-              style={{ fontSize: "17px", fontVariantNumeric: "tabular-nums" }}
+              style={{ fontSize: "19px", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
               className={badgeColorClass}
             >
               {totalLabel}

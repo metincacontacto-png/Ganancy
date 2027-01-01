@@ -1839,15 +1839,15 @@ td { font-size: 15.5px; }
 }
 
 .flow-panel-card.flow-panel-income {
-  border-top: 3px solid var(--success);
+  border-top: 4px solid var(--success);
 }
 
 .flow-panel-card.flow-panel-expense {
-  border-top: 3px solid var(--danger);
+  border-top: 4px solid var(--danger);
 }
 
 .flow-panel-header {
-  padding: 16px 20px 14px 20px;
+  padding: 18px 22px 16px 22px;
   background-color: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
   display: flex;
@@ -1855,6 +1855,70 @@ td { font-size: 15.5px; }
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+}
+
+.flow-panel-income .flow-panel-header {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.11) 0%, var(--bg-secondary) 72%);
+}
+
+.flow-panel-expense .flow-panel-header {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.10) 0%, var(--bg-secondary) 72%);
+}
+
+.flow-panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.flow-panel-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.flow-panel-income .flow-panel-icon-badge {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--success);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.flow-panel-expense .flow-panel-icon-badge {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+.flow-panel-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.flow-panel-count-pill {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-panel-income .flow-panel-count-pill {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--success);
+}
+
+.flow-panel-expense .flow-panel-count-pill {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
 }
 
 .flow-panel-progress-track {
