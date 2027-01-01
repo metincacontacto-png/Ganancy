@@ -7,7 +7,7 @@ import {
   normalizeEmail,
 } from "../../_lib/auth.js";
 import { buildCookie, isHttpsRequest, jsonResponse, parseCookies } from "../../_lib/http.js";
-import { OAUTH_STATE_COOKIE } from "../google.js";
+import { OAUTH_RETURN_COOKIE, OAUTH_STATE_COOKIE } from "../google.js";
 
 function redirectWithError(origin, reason, clearStateCookie) {
   const target = new URL("/", origin);
@@ -144,11 +144,25 @@ export async function onRequestGet(context) {
     }
 
     const sessionCookie = await createSession(env, userId, request);
+    const savedReturn = cookies[OAUTH_RETURN_COOKIE] || "";
+    const safeReturn =
+      savedReturn.startsWith("/api/oauth/authorize?") && !savedReturn.startsWith("//")
+        ? savedReturn
+        : "/";
+    const clearReturnCookie = buildCookie(OAUTH_RETURN_COOKIE, "", {
+      maxAge: 0,
+      path: "/api/auth/google/callback",
+      httpOnly: true,
+      sameSite: "Lax",
+      secure: isHttpsRequest(request),
+    });
+
     const headers = new Headers({
-      location: `${origin}/`,
+      location: `${origin}${safeReturn}`,
       "cache-control": "no-store",
     });
     headers.append("set-cookie", clearStateCookie);
+    headers.append("set-cookie", clearReturnCookie);
     headers.append("set-cookie", sessionCookie);
     return new Response(null, { status: 302, headers });
   } catch (err) {

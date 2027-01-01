@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SCHEMA_PATH = path.resolve(__dirname, "../../migrations/0001_initial_schema.sql");
+const MIGRATIONS_DIR = path.resolve(__dirname, "../../migrations");
 
 class MockD1PreparedStatement {
   constructor(db, sql, params = []) {
@@ -54,8 +54,14 @@ class MockD1PreparedStatement {
 class MockD1Database {
   constructor() {
     this.db = new DatabaseSync(":memory:");
-    const schemaSql = fs.readFileSync(SCHEMA_PATH, "utf-8");
-    this.db.exec(schemaSql);
+    const files = fs
+      .readdirSync(MIGRATIONS_DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+    for (const f of files) {
+      const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf-8");
+      this.db.exec(sql);
+    }
   }
 
   prepare(sql) {
@@ -148,6 +154,7 @@ export function createMockEnv(overrides = {}) {
     BUCKET: new MockR2Bucket(),
     GOOGLE_CLIENT_ID: "test-google-client-id",
     GOOGLE_CLIENT_SECRET: "test-google-client-secret",
+    MCP_ALLOW_WRITE: "false",
     ...overrides,
   };
 }

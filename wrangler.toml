@@ -11,3 +11,8 @@ migrations_dir = "migrations"
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "ganancy-files"
+
+[vars]
+# Fase 1 del servidor MCP remoto: solo lectura y restringido solo a tu correo hasta nueva orden
+MCP_ALLOW_WRITE = "false"
+MCP_ALLOWED_EMAILS = "metincacontacto@gmail.com,contacto@ganancy.cl"

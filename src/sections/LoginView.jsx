@@ -47,6 +47,12 @@ export default function LoginView({ onLogin, onBack }) {
         : { email: email.trim(), password };
       const data = await apiFetch(endpoint, { method: 'POST', body: payload });
       if (data?.user) {
+        const pendingOAuthReturn = sessionStorage.getItem('ganancy_oauth_return');
+        if (pendingOAuthReturn && pendingOAuthReturn.startsWith('/api/oauth/authorize?')) {
+          sessionStorage.removeItem('ganancy_oauth_return');
+          window.location.href = pendingOAuthReturn;
+          return;
+        }
         onLogin(data.user);
       } else {
         setError('No se pudo completar la autenticación. Intenta nuevamente.');
@@ -64,7 +70,12 @@ export default function LoginView({ onLogin, onBack }) {
     if (provider === 'google') {
       setError('');
       setIsLoading(true);
-      window.location.href = '/api/auth/google';
+      const pendingOAuthReturn = sessionStorage.getItem('ganancy_oauth_return');
+      const target =
+        pendingOAuthReturn && pendingOAuthReturn.startsWith('/api/oauth/authorize?')
+          ? `/api/auth/google?return_to=${encodeURIComponent(pendingOAuthReturn)}`
+          : '/api/auth/google';
+      window.location.href = target;
     }
   };
 

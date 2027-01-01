@@ -441,7 +441,12 @@ export default function App() {
 
       const params = new URLSearchParams(window.location.search);
       const authError = params.get('auth_error');
-      if (authError) {
+      const loginFlag = params.get('login');
+      const returnTo = params.get('return_to');
+      if (returnTo && returnTo.startsWith('/api/oauth/authorize?')) {
+        sessionStorage.setItem('ganancy_oauth_return', returnTo);
+      }
+      if (authError || loginFlag === '1') {
         setShowLogin(true);
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -451,6 +456,13 @@ export default function App() {
         if (cancelled) return;
         const user = meRes?.user || null;
         if (!user) return;
+
+        const pendingOAuthReturn = sessionStorage.getItem('ganancy_oauth_return');
+        if (pendingOAuthReturn && pendingOAuthReturn.startsWith('/api/oauth/authorize?')) {
+          sessionStorage.removeItem('ganancy_oauth_return');
+          window.location.href = pendingOAuthReturn;
+          return;
+        }
 
         setCurrentUser(user);
 

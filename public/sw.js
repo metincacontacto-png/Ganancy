@@ -26,8 +26,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   
-  // Bypasses caching for local development and all dynamic /api/* routes
-  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.pathname.startsWith('/api/')) {
+  // Bypasses caching for local development and all dynamic /api/*, /mcp, and /.well-known/* routes
+  if (
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1' ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/mcp' ||
+    url.pathname.startsWith('/.well-known/')
+  ) {
     return;
   }
 
